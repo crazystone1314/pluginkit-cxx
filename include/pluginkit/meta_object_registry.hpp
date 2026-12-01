@@ -15,10 +15,14 @@ namespace pluginkit
 namespace impl
 {
 
-class AbstractMetaObjectBase;  // 前向声明（注册表仅持有裸指针）
+class AbstractMetaObjectBase;  // 前向声明（注册表仅持有裸指针）/ forward declaration (the registry only holds raw pointers)
 
 /// 注册表访问函数符号名（固定 C 符号）：
 /// 插件库或宿主内建注册方须导出
+///   extern "C" PLUGINKIT_PLUGIN_EXPORT
+///   const pluginkit::impl::MetaObjectRegistry & pluginkit_get_meta_object_registry() noexcept;
+/// Registry accessor symbol name (a fixed C symbol):
+/// plugin libraries or the in-process host must export
 ///   extern "C" PLUGINKIT_PLUGIN_EXPORT
 ///   const pluginkit::impl::MetaObjectRegistry & pluginkit_get_meta_object_registry() noexcept;
 inline constexpr char kRegistryAccessorSymbol[] = "pluginkit_get_meta_object_registry";
@@ -27,6 +31,11 @@ inline constexpr char kRegistryAccessorSymbol[] = "pluginkit_get_meta_object_reg
 ///
 /// 工厂对象是插件库内静态对象，注册表只存裸指针；
 /// 方法全部内联以便各 DSO 独立实例化（不跨库共享实现）。
+/// Per-library factory registry keyed by (base_class, derived_class)
+///
+/// Factory objects are static objects inside the plugin library and the registry stores
+/// only raw pointers; all methods are inline so each DSO instantiates its own copy
+/// (implementations are never shared across libraries).
 class MetaObjectRegistry
 {
 public:
@@ -49,6 +58,7 @@ public:
   }
 
   /// 全部工厂快照（库加载时由 MultiLibraryClassLoader 收集）
+  /// Snapshot of all factories (collected by MultiLibraryClassLoader when the library loads)
   std::vector<AbstractMetaObjectBase *> all() const
   {
     std::shared_lock<std::shared_mutex> lock(mutex_);
@@ -76,6 +86,12 @@ private:
 /// 隐藏可见性的内联函数：GCC/Clang 下每个 DSO 持有独立实例
 /// （依赖 -fvisibility=hidden）；Windows 下各 DLL 天然隔离。
 /// 函数内静态在首个工厂构造时惰性初始化，避免静态初始化顺序问题。
+/// Static registry of the current DSO
+///
+/// A hidden-visibility inline function: under GCC/Clang each DSO holds its own instance
+/// (relies on -fvisibility=hidden); on Windows each DLL is naturally isolated.
+/// The function-local static is lazily initialized when the first factory is constructed,
+/// avoiding static initialization order problems.
 inline PLUGINKIT_LOCAL MetaObjectRegistry & getLocalRegistry()
 {
   static MetaObjectRegistry registry;

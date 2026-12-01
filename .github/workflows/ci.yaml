@@ -1,4 +1,5 @@
 # pluginkit-cxx 三平台 CI：构建 + 测试 + 安装 + 示例 find_package 验证
+# pluginkit-cxx three-platform CI: build + test + install + examples find_package verification
 name: CI
 
 on:

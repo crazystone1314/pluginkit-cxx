@@ -21,14 +21,26 @@ namespace pluginkit
 /// - 同一清单内查找名重复、字段类型不符、标识符非法均抛 ManifestFormatException
 /// - JSON 语法错误抛 JsonParseException（含行列号）
 /// - 未知字段忽略（向前兼容）
+/// Parse result of a JSON plugin manifest (*.plugin.json)
+///
+/// Parsing rules (design document §3):
+/// - Root object, schema_version (currently must be 1), library and plugins are required
+/// - library.path is a required string; an empty string means an in-process plugin
+/// - Each plugins[] entry requires name/type/base_class_type; description/dependencies are optional
+/// - Duplicate lookup names within one manifest, field type mismatches and invalid identifiers
+///   all throw ManifestFormatException
+/// - JSON syntax errors throw JsonParseException (with line/column)
+/// - Unknown fields are ignored (forward compatibility)
 class PLUGINKIT_PUBLIC PluginManifest
 {
 public:
   /// 解析清单文本；manifest_path 用于错误消息与 PluginDesc::manifest_path
+  /// Parse manifest text; manifest_path is used in error messages and PluginDesc::manifest_path
   static PluginManifest fromJson(
     std::string_view text, const std::string & manifest_path = "");
 
   /// 读取并解析清单文件；IO 失败或格式错误抛 ManifestFormatException
+  /// Read and parse a manifest file; IO failures or format errors throw ManifestFormatException
   static PluginManifest fromFile(const std::filesystem::path & path);
 
   int schemaVersion() const noexcept {return schema_version_;}

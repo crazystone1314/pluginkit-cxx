@@ -14,6 +14,7 @@ namespace
 {
 
 /// 最大嵌套深度（防止恶意输入导致栈溢出）
+/// Maximum nesting depth (prevents stack overflow from malicious input)
 constexpr int kMaxDepth = 256;
 
 void appendUtf8(std::string & out, std::uint32_t code_point)
@@ -36,6 +37,7 @@ void appendUtf8(std::string & out, std::uint32_t code_point)
 }
 
 /// 递归下降解析器
+/// Recursive-descent parser
 class Parser
 {
 public:
@@ -45,6 +47,7 @@ public:
   Value parseDocument()
   {
     // 容忍 UTF-8 BOM
+    // Tolerate a UTF-8 BOM
     if (text_.size() >= 3 &&
       static_cast<unsigned char>(text_[0]) == 0xEF &&
       static_cast<unsigned char>(text_[1]) == 0xBB &&
@@ -96,7 +99,7 @@ private:
 
   Value parseObject(int depth)
   {
-    ++pos_;  // 跳过 '{'
+    ++pos_;  // 跳过 '{' / skip '{'
     Value::Object object;
     skipWhitespace();
     if (peek() == '}') {
@@ -140,7 +143,7 @@ private:
 
   Value parseArray(int depth)
   {
-    ++pos_;  // 跳过 '['
+    ++pos_;  // 跳过 '[' / skip '['
     Value::Array array;
     skipWhitespace();
     if (peek() == ']') {
@@ -169,9 +172,10 @@ private:
   }
 
   /// 调用者保证当前字符为 '"'
+  /// The caller guarantees the current character is '"'
   std::string parseString()
   {
-    ++pos_;  // 跳过开引号
+    ++pos_;  // 跳过开引号 / skip the opening quote
     std::string out;
     while (true) {
       if (pos_ >= text_.size()) {
@@ -235,6 +239,7 @@ private:
   }
 
   /// 解析 \uXXXX（含 UTF-16 代理对合成）
+  /// Parse \uXXXX (including UTF-16 surrogate-pair composition)
   std::uint32_t parseUnicodeCodePoint()
   {
     const std::uint32_t first = parseHex4();
@@ -245,6 +250,7 @@ private:
       return first;
     }
     // 高位代理：必须紧跟低位代理
+    // High surrogate: must be immediately followed by a low surrogate
     if (pos_ + 1 >= text_.size() || text_[pos_] != '\\' || text_[pos_ + 1] != 'u') {
       fail("UTF-16 高位代理后缺少低位代理");
     }
@@ -288,6 +294,7 @@ private:
       fail("数值格式错误");
     }
     // 整数部分（禁止前导零）
+    // Integer part (leading zeros forbidden)
     if (text_[pos_] == '0') {
       ++pos_;
       if (pos_ < text_.size() && isDigit(text_[pos_])) {
@@ -326,6 +333,7 @@ private:
 
     if (!is_float) {
       // 整数路径：按 uint64 累积，溢出则回退 double
+      // Integer path: accumulate in uint64; fall back to double on overflow
       std::uint64_t magnitude = 0;
       bool overflow = false;
       for (const char ch : token) {
@@ -359,6 +367,7 @@ private:
     }
 
     // double 路径
+    // double path
     const std::string buffer(token);
     char * end = nullptr;
     const double value = std::strtod(buffer.c_str(), &end);
@@ -402,6 +411,7 @@ private:
   }
 
   /// 抛出行列号与上下文指示的解析错误
+  /// Throw a parse error carrying line/column and a context caret
   [[noreturn]] void fail(const std::string & what) const
   {
     std::size_t line = 1;

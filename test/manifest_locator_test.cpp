@@ -27,7 +27,7 @@ protected:
     fs::create_directories(root_ / "dir2");
     writeFile(root_ / "a.plugin.json");
     writeFile(root_ / "b.txt");
-    writeFile(root_ / "sub" / "c.plugin.json");   // 子目录：非递归扫描不应发现
+    writeFile(root_ / "sub" / "c.plugin.json");   // 子目录：非递归扫描不应发现 / subdirectory: non-recursive scan must not find it
     writeFile(root_ / "dir2" / "d.plugin.json");
     writeFile(root_ / "dir2" / "e.plugin.json");
   }
@@ -64,9 +64,9 @@ TEST_F(ManifestLocatorTest, ExplicitFile)
 TEST_F(ManifestLocatorTest, ExplicitDirectoryNonRecursive)
 {
   const auto manifests = ManifestLocator::findManifests({root_});
-  EXPECT_TRUE(containsFile(manifests, "a.plugin.json"));   // 顶层清单
-  EXPECT_FALSE(containsFile(manifests, "b.txt"));          // 非清单文件
-  EXPECT_FALSE(containsFile(manifests, "c.plugin.json"));  // 子目录不递归
+  EXPECT_TRUE(containsFile(manifests, "a.plugin.json"));   // 顶层清单 / top-level manifest
+  EXPECT_FALSE(containsFile(manifests, "b.txt"));          // 非清单文件 / not a manifest
+  EXPECT_FALSE(containsFile(manifests, "c.plugin.json"));  // 子目录不递归 / subdirectories are not scanned
 }
 
 TEST_F(ManifestLocatorTest, DeduplicatesFileAndDirectory)
@@ -114,6 +114,7 @@ TEST_F(ManifestLocatorTest, MissingExplicitPathIgnored)
 TEST(ManifestLocatorExecutable, ExecutablePathAvailable)
 {
   // Linux 读 /proc/self/exe、Windows GetModuleFileNameW：测试进程均应可解析
+  // Linux reads /proc/self/exe, Windows uses GetModuleFileNameW: the test process must resolve on both
   const fs::path executable = ManifestLocator::executablePath();
 #if defined(__linux__) || defined(_WIN32)
   EXPECT_FALSE(executable.empty());

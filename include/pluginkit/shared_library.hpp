@@ -16,6 +16,13 @@ namespace pluginkit
 /// - Windows：LoadLibraryExW / GetProcAddress / FreeLibrary
 ///
 /// 构造与 loadSymbol 失败时抛 LibraryLoadException（携带 OS 错误原文）。
+/// Cross-platform RAII wrapper for dynamic libraries
+///
+/// - POSIX: dlopen(RTLD_LAZY | RTLD_LOCAL) / dlsym / dlclose
+///   RTLD_LOCAL keeps plugin symbols out of the host's global symbol space
+/// - Windows: LoadLibraryExW / GetProcAddress / FreeLibrary
+///
+/// The constructor and loadSymbol throw LibraryLoadException on failure (carrying the raw OS error).
 class PLUGINKIT_PUBLIC SharedLibrary
 {
 public:
@@ -28,6 +35,7 @@ public:
   SharedLibrary & operator=(const SharedLibrary &) = delete;
 
   /// 查找符号；失败抛 LibraryLoadException
+  /// Look up a symbol; throws LibraryLoadException on failure
   void * loadSymbol(std::string_view name) const;
 
   const std::filesystem::path & path() const noexcept {return path_;}
@@ -44,6 +52,11 @@ private:
 /// 未找到返回 nullptr，不抛异常：
 /// - POSIX：dlsym(RTLD_DEFAULT, name)
 /// - Windows：GetModuleHandle(nullptr) + GetProcAddress
+/// Look up a symbol in the host process's global symbols (for the in-process plugin registry)
+///
+/// Returns nullptr when not found; never throws:
+/// - POSIX: dlsym(RTLD_DEFAULT, name)
+/// - Windows: GetModuleHandle(nullptr) + GetProcAddress
 PLUGINKIT_PUBLIC void * loadGlobalSymbol(std::string_view name);
 
 }  // namespace pluginkit

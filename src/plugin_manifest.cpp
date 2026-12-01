@@ -29,6 +29,7 @@ std::string displayPath(const std::string & manifest_path)
 }
 
 /// 取必填成员；缺失抛 ManifestFormatException（而非 JsonTypeException）
+/// Fetch a required member; a missing key throws ManifestFormatException (not JsonTypeException)
 const json::Value & requireMember(
   const json::Value & object, std::string_view key, const std::string & field,
   const std::string & manifest_path)
@@ -51,6 +52,7 @@ std::string requireString(
 }
 
 /// 可选字符串字段：缺失返回空串；存在但类型不符抛异常
+/// Optional string field: an absent key returns an empty string; a present value of the wrong type throws
 std::string optionalString(
   const json::Value & object, std::string_view key, const std::string & field,
   const std::string & manifest_path)
@@ -76,6 +78,7 @@ bool containsControlChars(std::string_view text)
 }
 
 /// 查找名校验：非空、无空白与控制字符（允许 字母/数字/_ . / - :）
+/// Lookup-name validation: non-empty, no whitespace or control characters (letters/digits/_ . / - : allowed)
 bool isValidLookupName(std::string_view name)
 {
   if (name.empty()) {
@@ -94,6 +97,8 @@ bool isValidLookupName(std::string_view name)
 }
 
 /// 类型名校验：C++ 限定名或模板实例名（宽松：非空、无控制字符、首尾无空白）
+/// Type-name validation: a C++ qualified or template-instantiation name
+/// (lenient: non-empty, no control characters, no leading/trailing blanks)
 bool isValidTypeName(std::string_view name)
 {
   if (name.empty() || containsControlChars(name)) {
@@ -104,6 +109,7 @@ bool isValidTypeName(std::string_view name)
 }
 
 /// 库路径校验：允许绝对/相对路径；空串表示宿主内建
+/// Library path validation: absolute/relative paths allowed; an empty string means in-process
 bool isValidLibraryPath(std::string_view path)
 {
   return !containsControlChars(path);
@@ -123,7 +129,7 @@ PluginManifest PluginManifest::fromJson(
     fail(manifest_path, "根节点应为对象");
   }
 
-  // ---- schema_version ----
+  // ---- schema_version ---- (required, must be 1)
   const json::Value & version_value =
     requireMember(root, "schema_version", "schema_version", manifest_path);
   if (!version_value.is_int()) {
@@ -153,6 +159,7 @@ PluginManifest PluginManifest::fromJson(
     optionalString(library_value, "name", "library.name", manifest_path);
   if (manifest.library_name_.empty() && !manifest.library_path_.empty()) {
     // 缺省取 path 文件名的主干部分
+    // Default to the stem of the file name in path
     manifest.library_name_ =
       std::filesystem::path(manifest.library_path_).filename().stem().string();
   }
@@ -199,6 +206,7 @@ PluginManifest PluginManifest::fromJson(
     }
 
     // dependencies（可选）：仅元数据
+    // dependencies (optional): metadata only
     if (entry.contains("dependencies")) {
       const json::Value & dependencies_value = entry.at("dependencies");
       if (!dependencies_value.is_array()) {

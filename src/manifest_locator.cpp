@@ -44,6 +44,7 @@ bool hasManifestSuffix(const fs::path & path)
 }
 
 /// 文件扩展检查（*.plugin.json 本身以 .json 结尾，这里精确匹配工具函数保留入口）
+/// File-suffix check entry point (*.plugin.json itself ends with .json, so this helper keeps exact matching)
 std::vector<fs::path> scanDirectory(const fs::path & directory)
 {
   std::vector<fs::path> manifests;
@@ -61,6 +62,7 @@ std::vector<fs::path> scanDirectory(const fs::path & directory)
     }
   }
   // 目录遍历顺序未定义，排序保证发现顺序确定性
+  // Directory iteration order is unspecified; sorting makes discovery order deterministic
   std::sort(manifests.begin(), manifests.end());
   return manifests;
 }
@@ -116,6 +118,7 @@ std::vector<fs::path> ManifestLocator::findManifests(
     };
 
   // 1. 显式路径
+  // 1. Explicit paths
   for (const fs::path & path : explicit_paths) {
     std::error_code error;
     if (fs::is_directory(path, error)) {
@@ -128,16 +131,19 @@ std::vector<fs::path> ManifestLocator::findManifests(
   }
 
   // 2. 额外搜索目录
+  // 2. Extra search directories
   for (const fs::path & directory : extra_search_dirs) {
     scan_dir(directory);
   }
 
   // 3. 环境变量
+  // 3. Environment variable
   for (const fs::path & directory : environmentSearchDirs()) {
     scan_dir(directory);
   }
 
   // 4. 默认目录
+  // 4. Default directories
   const fs::path executable = executablePath();
   if (!executable.empty()) {
     const fs::path exe_dir = executable.parent_path();

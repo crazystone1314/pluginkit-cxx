@@ -1,4 +1,5 @@
 // 示例插件实现：默认构造 + 带参构造
+// Example plugin implementations: default constructor + constructor with arguments
 
 #include <string>
 #include <utility>

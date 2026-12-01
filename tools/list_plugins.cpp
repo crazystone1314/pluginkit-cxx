@@ -1,9 +1,14 @@
 // pluginkit_list_plugins：列出环境中发现的插件清单与插件信息
+// pluginkit_list_plugins: list the plugin manifests discovered in the environment and their plugins
 //
 // 用法：pluginkit_list_plugins [--verbose] [search_dir...]
+// Usage: pluginkit_list_plugins [--verbose] [search_dir...]
 //   默认输出：按清单分组列出库信息与插件（查找名/类型/基类/描述/依赖）
+//   Default output: library info and plugins grouped by manifest (lookup name/type/base/description/dependencies)
 //   --verbose：附加搜索路径、清单绝对路径、库路径解析结果
+//   --verbose: additionally shows search paths, absolute manifest paths and resolved library paths
 // 返回码：0 成功；1 有清单解析失败
+// Exit code: 0 on success; 1 when any manifest fails to parse
 
 #include <cstdio>
 #include <filesystem>

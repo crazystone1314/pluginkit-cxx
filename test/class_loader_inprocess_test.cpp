@@ -20,13 +20,14 @@ TEST(ClassLoaderInProcess, CreatesInstanceFromHostRegistry)
 
   ASSERT_TRUE(loader.isClassAvailable("inproc/global"));
   EXPECT_EQ("test_global::GlobalGreeter", loader.getClassType("inproc/global"));
-  EXPECT_EQ("", loader.getClassLibraryPath("inproc/global"));  // 宿主内建
+  EXPECT_EQ("", loader.getClassLibraryPath("inproc/global"));  // 宿主内建 / in-process
 
   auto instance = loader.createSharedInstance("inproc/global");
   ASSERT_NE(nullptr, instance);
   EXPECT_EQ("test_global::GlobalGreeter", instance->name());
 
   // 宿主内建库以空串登记
+  // The in-process library is registered under an empty string
   const std::vector<std::string> libraries = loader.getRegisteredLibraries();
   ASSERT_EQ(1u, libraries.size());
   EXPECT_EQ("", libraries[0]);

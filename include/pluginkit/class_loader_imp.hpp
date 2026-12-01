@@ -20,6 +20,7 @@ namespace detail
 {
 
 /// 共享/独占指针销毁器：销毁插件实例并释放库引用计数
+/// Shared/unique pointer deleter: destroys the plugin instance and releases the library reference count
 class PluginDeleter
 {
 public:
@@ -36,6 +37,7 @@ public:
         loader_->unloadLibrary(library_path_);
       } catch (...) {
         // 销毁阶段不抛出
+        // Never throw during destruction
       }
     }
   }
@@ -49,6 +51,7 @@ namespace impl_detail
 {
 
 /// 零参防空：makeCtorArgsSignature<>() 无法匹配非模板重载
+/// Guard against zero arguments: makeCtorArgsSignature<>() cannot select the non-template overload
 template<class ... Args>
 std::string ctorSignatureOf()
 {
@@ -64,6 +67,7 @@ std::string ctorSignatureOf()
 
 // ============================================================================
 // 构造 / 刷新
+// Construction / refresh
 // ============================================================================
 
 template<class T>
@@ -96,6 +100,7 @@ void ClassLoader<T>::rediscoverLocked()
     ManifestLocator::findManifests(manifest_paths_, options_.search_paths);
   for (const std::filesystem::path & manifest_path : manifests) {
     // 解析失败直接上抛（ManifestFormatException / JsonParseException）
+    // Parse failures propagate directly (ManifestFormatException / JsonParseException)
     const PluginManifest manifest = PluginManifest::fromFile(manifest_path);
     for (const PluginDesc & desc : manifest.plugins()) {
       if (desc.base_class != base_class_) {
@@ -115,6 +120,7 @@ void ClassLoader<T>::rediscoverLocked()
 
 // ============================================================================
 // 内部辅助
+// Internal helpers
 // ============================================================================
 
 template<class T>
@@ -145,7 +151,7 @@ template<typename... Args>
 T * ClassLoader<T>::createRawLocked(const PluginDesc & desc, Args && ... args)
 {
   const std::string & library_path = ensureResolvedLocked(desc);
-  loader_->loadLibrary(library_path);  // 引用计数 +1
+  loader_->loadLibrary(library_path);  // 引用计数 +1 / reference count +1
 
   try {
     pluginkit::impl::AbstractMetaObjectBase * factory =
@@ -156,6 +162,7 @@ T * ClassLoader<T>::createRawLocked(const PluginDesc & desc, Args && ... args)
         "）：检查插件库是否被正确加载、注册宏声明的基类是否与清单一致");
     }
     // 基类一致性：跨 DSO 安全的名字符串比对（不比较 type_info 指针）
+    // Base-class consistency: cross-DSO-safe name-string comparison (never compares type_info pointers)
     if (factory->typeidBaseClassName() != typeid(T).name()) {
       throw CreateClassException(
         "基类不匹配: 宿主 typeid(T).name()=\"" + std::string(typeid(T).name()) +
@@ -163,6 +170,7 @@ T * ClassLoader<T>::createRawLocked(const PluginDesc & desc, Args && ... args)
         "\"（派生类 " + desc.derived_class + "）");
     }
     // 构造参数签名校验
+    // Constructor-argument signature check
     const std::string expected = detail::impl_detail::ctorSignatureOf<Args...>();
     if (factory->ctorArgsSignature() != expected) {
       throw CreateClassException(
@@ -189,6 +197,7 @@ T * ClassLoader<T>::createRawLocked(const PluginDesc & desc, Args && ... args)
     return static_cast<T *>(raw);
   } catch (...) {
     // 创建失败：回滚本函数内的 +1
+    // Creation failed: roll back the +1 taken inside this function
     try {
       loader_->unloadLibrary(library_path);
     } catch (...) {
@@ -199,6 +208,7 @@ T * ClassLoader<T>::createRawLocked(const PluginDesc & desc, Args && ... args)
 
 // ============================================================================
 // 实例创建
+// Instance creation
 // ============================================================================
 
 template<class T>
@@ -254,6 +264,7 @@ T * ClassLoader<T>::createUnmanagedInstance(const std::string & lookup_name, Arg
 
 // ============================================================================
 // 查询
+// Queries
 // ============================================================================
 
 template<class T>
@@ -297,6 +308,7 @@ std::string ClassLoader<T>::getClassLibraryPath(const std::string & lookup_name)
     return ensureResolvedLocked(desc);
   } catch (const LibraryLoadException &) {
     // 查询接口不抛出解析失败：返回清单原始声明值
+    // Query interfaces do not throw on resolution failure: return the raw manifest value
     return desc.library_path;
   }
 }
@@ -343,6 +355,7 @@ std::vector<std::string> ClassLoader<T>::getRegisteredLibraries() const
 
 // ============================================================================
 // 库生命周期
+// Library lifecycle
 // ============================================================================
 
 template<class T>

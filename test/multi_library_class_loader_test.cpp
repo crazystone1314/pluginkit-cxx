@@ -31,6 +31,7 @@ TEST(MultiLibraryClassLoader, LoadFindCreateUnload)
   EXPECT_EQ(kPluginsPath, loader.getRegisteredLibraries()[0]);
 
   // 工厂查询：按 (base_class, derived_class)
+  // Factory lookup by (base_class, derived_class)
   AbstractMetaObjectBase * foo = loader.getMetaObject(
     fullTypeName<test_base::Fubar>(), "test_plugins1::Foo");
   ASSERT_NE(nullptr, foo);
@@ -39,6 +40,7 @@ TEST(MultiLibraryClassLoader, LoadFindCreateUnload)
   EXPECT_EQ("test_plugins1::Foo", foo->derivedClassName());
 
   // 默认构造创建
+  // Creation through the default constructor
   std::tuple<> no_args;
   auto * foo_instance = static_cast<test_base::Fubar *>(foo->createRaw(&no_args));
   ASSERT_NE(nullptr, foo_instance);
@@ -46,9 +48,11 @@ TEST(MultiLibraryClassLoader, LoadFindCreateUnload)
   delete foo_instance;
 
   // 构造参数签名校验：无参与带各参
+  // Constructor-argument signature checks: no args and with args
   EXPECT_TRUE(foo->ctorArgsSignature().empty());
 
   // 带参构造创建
+  // Creation through the constructor with arguments
   AbstractMetaObjectBase * bar = loader.getMetaObject(
     fullTypeName<test_base::Fubar>(), "test_plugins1::Bar");
   ASSERT_NE(nullptr, bar);
@@ -61,6 +65,7 @@ TEST(MultiLibraryClassLoader, LoadFindCreateUnload)
   delete bar_instance;
 
   // 多基类注册：同一派生类在两个基类名下各有一个工厂
+  // Multi-base registration: the same derived class has one factory under each base class
   AbstractMetaObjectBase * widget_via_fubar = loader.getMetaObject(
     fullTypeName<test_base::Fubar>(), "test_plugins1::Widget");
   AbstractMetaObjectBase * widget_via_named = loader.getMetaObject(
@@ -75,10 +80,12 @@ TEST(MultiLibraryClassLoader, LoadFindCreateUnload)
   delete widget_instance;
 
   // 未知基类/派生类返回 nullptr
+  // Unknown base/derived classes return nullptr
   EXPECT_EQ(nullptr, loader.getMetaObject("no::SuchBase", "test_plugins1::Foo"));
   EXPECT_EQ(nullptr, loader.getMetaObject(fullTypeName<test_base::Fubar>(), "no::Such"));
 
   // 引用计数：加载两次，卸载一次仍加载中
+  // Reference counting: load twice, one unload keeps it loaded
   loader.loadLibrary(kPluginsPath);
   EXPECT_EQ(1, loader.unloadLibrary(kPluginsPath));
   EXPECT_TRUE(loader.isLibraryLoaded(kPluginsPath));
@@ -86,6 +93,7 @@ TEST(MultiLibraryClassLoader, LoadFindCreateUnload)
   EXPECT_FALSE(loader.isLibraryLoaded(kPluginsPath));
 
   // 卸载未加载的库
+  // Unloading a library that is not loaded
   EXPECT_THROW(loader.unloadLibrary(kPluginsPath), LibraryUnloadException);
 }
 
@@ -97,6 +105,7 @@ TEST(MultiLibraryClassLoader, MetaObjectsForLibrary)
   loader.loadLibrary(kPluginsPath);
   const auto factories = loader.getMetaObjectsForLibrary(kPluginsPath);
   // Foo×1 + Bar×1 + Widget×2（两个基类各一个工厂）
+  // Foo x1 + Bar x1 + Widget x2 (one factory per base class)
   EXPECT_EQ(4u, factories.size());
   loader.unloadLibrary(kPluginsPath);
 }
@@ -106,6 +115,7 @@ TEST(MultiLibraryClassLoader, LibraryWithoutRegistryThrows)
   MultiLibraryClassLoader loader;
   EXPECT_THROW(loader.loadLibrary(kNonPluginPath), LibraryLoadException);
   // 失败不残留半加载状态
+  // A failure leaves no half-loaded state behind
   EXPECT_FALSE(loader.isLibraryLoaded(kNonPluginPath));
   EXPECT_TRUE(loader.getRegisteredLibraries().empty());
 }
@@ -121,7 +131,9 @@ TEST(MultiLibraryClassLoader, MissingLibraryThrows)
 TEST(MultiLibraryClassLoader, InProcessWithoutRegistrationThrows)
 {
   // 测试进程内没有手工导出注册表访问函数（可执行文件不导出该符号），
+  // The test process does not export the registry accessor manually (the executable exports no such symbol),
   // 因此宿主内建加载应失败并给出清晰错误
+  // so in-process loading must fail with a clear error
   MultiLibraryClassLoader loader;
   EXPECT_THROW(loader.loadLibrary(""), LibraryLoadException);
 }

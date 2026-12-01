@@ -13,6 +13,7 @@ namespace
 {
 
 /// 默认实现：写 stderr
+/// Default implementation: writes to stderr
 class StderrLogger final : public Logger
 {
 public:
@@ -26,6 +27,7 @@ public:
 };
 
 /// PLUGINKIT_DEBUG=1 开启 Debug 级日志
+/// PLUGINKIT_DEBUG=1 enables Debug-level logging
 bool debugEnabled()
 {
   const char * value = std::getenv("PLUGINKIT_DEBUG");
@@ -33,6 +35,7 @@ bool debugEnabled()
 }
 
 /// 全局 logger 槽位（由 g_logger_mutex 保护）
+/// Global logger slot (guarded by g_logger_mutex)
 std::mutex g_logger_mutex;
 std::shared_ptr<Logger> g_logger;
 
@@ -65,6 +68,7 @@ void detail::log(LogLevel level, std::string_view message) noexcept
     return;
   }
   // 日志不得抛出：串行化调用并对所有异常默认吞掉
+  // Logging must not throw: calls are serialized and all exceptions are swallowed
   std::lock_guard<std::mutex> lock(g_logger_mutex);
   try {
     if (g_logger) {

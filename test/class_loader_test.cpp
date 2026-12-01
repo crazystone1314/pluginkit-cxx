@@ -23,6 +23,7 @@ using pluginkit::PluginNotFoundException;
 using TestLoader = ClassLoader<test_base::Fubar>;
 
 /// JSON 字符串中的路径统一用正斜杠（Windows 反斜杠会产生非法转义）
+/// Paths inside JSON strings use forward slashes (Windows backslashes would form illegal escapes)
 std::string jsonPath(const fs::path & path)
 {
   std::string text = path.string();
@@ -40,6 +41,7 @@ protected:
     fs::create_directories(root_);
 
     // 绝对路径清单（插件库位于构建目录）
+    // Manifest with an absolute path (the plugin library lives in the build directory)
     manifest_abs_ = root_ / "abs.plugin.json";
     writeText(
       manifest_abs_,
@@ -54,6 +56,8 @@ protected:
       )"));
 
     // 相对路径清单：插件库拷贝到清单同目录，声明裸名（测试 lib 前缀/suffix 解析）
+    // Manifest with a relative path: the plugin library is copied next to the manifest and declared
+    // by its bare name (exercises the lib prefix/suffix resolution)
     const fs::path plugin_source(PLUGINKIT_TEST_PLUGINS1_PATH);
     plugin_copy_ = root_ / plugin_source.filename();
     fs::copy_file(plugin_source, plugin_copy_);
@@ -79,6 +83,7 @@ protected:
   }
 
   /// 构造单清单 JSON 文本；entries 为 plugins 数组内容（逗号分隔的对象）
+  /// Build the JSON of a single-manifest file; entries is the plugins array body (comma-separated objects)
   static std::string manifestJson(
     const std::string & library_path, const std::string & entries)
   {
@@ -162,6 +167,7 @@ TEST_F(ClassLoaderTest, CreateUnmanaged)
 
   delete raw;
   // 裸指针契约：调用方负责卸载（此前库保持加载）
+  // Raw-pointer contract: the caller performs the unload (the library stays loaded until then)
   EXPECT_TRUE(loader.isClassLoaded("en"));
   EXPECT_EQ(0, loader.unloadLibraryForClass("en"));
   EXPECT_FALSE(loader.isClassLoaded("en"));
@@ -172,10 +178,13 @@ TEST_F(ClassLoaderTest, ConstructorArgsMismatchThrows)
   TestLoader loader("test_base::Fubar", {manifest_abs_});
 
   // 缺参数
+  // Missing arguments
   EXPECT_THROW(loader.createSharedInstance("loud"), CreateClassException);
   // 类型不符
+  // Wrong argument type
   EXPECT_THROW(loader.createSharedInstance("loud", 42), CreateClassException);
   // 失败后库引用计数已回滚
+  // The library reference count is rolled back after the failure
   EXPECT_FALSE(loader.isClassLoaded("loud"));
 }
 
@@ -239,6 +248,7 @@ TEST_F(ClassLoaderTest, FiltersOtherBaseClasses)
 TEST_F(ClassLoaderTest, RefreshPicksUpNewManifest)
 {
   // 以目录为清单输入：目录内新增清单后可被 refresh 发现
+  // Use a directory as the manifest input: manifests added to it are discovered after refresh
   TestLoader loader("test_base::Fubar", {root_});
   EXPECT_TRUE(loader.isClassAvailable("en"));
   EXPECT_FALSE(loader.isClassAvailable("extra"));
@@ -251,7 +261,7 @@ TEST_F(ClassLoaderTest, RefreshPicksUpNewManifest)
 
   loader.refreshDeclaredClasses();
   EXPECT_TRUE(loader.isClassAvailable("extra"));
-  EXPECT_TRUE(loader.isClassAvailable("rel/en"));  // 原有清单仍在
+  EXPECT_TRUE(loader.isClassAvailable("rel/en"));  // 原有清单仍在 / the original manifests are still present
 }
 
 }  // namespace

@@ -4,6 +4,7 @@
 #include <string>
 
 // 示例插件基类：插件库与宿主共享同一头文件
+// Example plugin base class: shared between the plugin library and the host
 
 namespace examples
 {

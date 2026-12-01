@@ -1,5 +1,7 @@
 // 测试用插件库：使用注册宏导出插件
+// Plugin library for tests: plugins exported through the registration macros
 // 覆盖：默认构造、带参构造、多基类注册、自动生成的注册表访问函数
+// Covers: default construction, construction with args, multi-base registration, auto-generated registry accessor
 
 #include <string>
 #include <utility>

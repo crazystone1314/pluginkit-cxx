@@ -93,15 +93,18 @@ TEST(PluginManifest, InProcessPluginEmptyPath)
 TEST(PluginManifest, SchemaVersionErrors)
 {
   // 缺失
+  // Missing
   EXPECT_THROW(
     PluginManifest::fromJson(R"({"library": {"path": "x"}, "plugins": []})"),
     ManifestFormatException);
   // 类型不符
+  // Wrong type
   EXPECT_THROW(
     PluginManifest::fromJson(
       R"({"schema_version": "1", "library": {"path": "x"}, "plugins": []})"),
     ManifestFormatException);
   // 版本不支持
+  // Unsupported version
   EXPECT_THROW(
     PluginManifest::fromJson(
       R"({"schema_version": 2, "library": {"path": "x"}, "plugins": []})"),
@@ -111,30 +114,36 @@ TEST(PluginManifest, SchemaVersionErrors)
 TEST(PluginManifest, RequiredFieldErrors)
 {
   // 缺 library
+  // Missing library
   EXPECT_THROW(
     PluginManifest::fromJson(R"({"schema_version": 1, "plugins": []})"),
     ManifestFormatException);
   // 缺 library.path
+  // Missing library.path
   EXPECT_THROW(
     PluginManifest::fromJson(R"({"schema_version": 1, "library": {}, "plugins": []})"),
     ManifestFormatException);
   // 缺 plugins
+  // Missing plugins
   EXPECT_THROW(
     PluginManifest::fromJson(R"({"schema_version": 1, "library": {"path": "x"}})"),
     ManifestFormatException);
   // 缺 plugins[].name
+  // Missing plugins[].name
   EXPECT_THROW(
     PluginManifest::fromJson(
       R"({"schema_version": 1, "library": {"path": "x"},
           "plugins": [{"type": "T", "base_class_type": "B"}]})"),
     ManifestFormatException);
   // 缺 plugins[].type
+  // Missing plugins[].type
   EXPECT_THROW(
     PluginManifest::fromJson(
       R"({"schema_version": 1, "library": {"path": "x"},
           "plugins": [{"name": "n", "base_class_type": "B"}]})"),
     ManifestFormatException);
   // 缺 plugins[].base_class_type
+  // Missing plugins[].base_class_type
   EXPECT_THROW(
     PluginManifest::fromJson(
       R"({"schema_version": 1, "library": {"path": "x"},
@@ -150,14 +159,17 @@ TEST(PluginManifest, InvalidValues)
     };
 
   // 非法查找名（含空格）
+  // Invalid lookup name (contains a space)
   EXPECT_THROW(
     PluginManifest::fromJson(make(R"([{"name": "a b", "type": "T", "base_class_type": "B"}])")),
     ManifestFormatException);
   // 空类型名
+  // Empty type name
   EXPECT_THROW(
     PluginManifest::fromJson(make(R"([{"name": "n", "type": "", "base_class_type": "B"}])")),
     ManifestFormatException);
   // 查找名重复
+  // Duplicate lookup name
   EXPECT_THROW(
     PluginManifest::fromJson(
       make(
@@ -165,16 +177,19 @@ TEST(PluginManifest, InvalidValues)
             {"name": "dup", "type": "T2", "base_class_type": "B"}])")),
     ManifestFormatException);
   // dependencies 类型不符
+  // dependencies has the wrong type
   EXPECT_THROW(
     PluginManifest::fromJson(
       make(R"([{"name": "n", "type": "T", "base_class_type": "B", "dependencies": "x"}])")),
     ManifestFormatException);
   // dependencies 元素不是字符串
+  // A dependencies element is not a string
   EXPECT_THROW(
     PluginManifest::fromJson(
       make(R"([{"name": "n", "type": "T", "base_class_type": "B", "dependencies": [1]}])")),
     ManifestFormatException);
   // plugins 不是数组
+  // plugins is not an array
   EXPECT_THROW(
     PluginManifest::fromJson(
       R"({"schema_version": 1, "library": {"path": "x"}, "plugins": {}})"),

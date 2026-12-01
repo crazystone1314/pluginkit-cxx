@@ -25,6 +25,7 @@ namespace
 {
 
 /// 最近一次 OS 错误的可读描述
+/// Human-readable description of the most recent OS error
 std::string lastOsError()
 {
 #if defined(_WIN32)
@@ -128,7 +129,7 @@ void * SharedLibrary::loadSymbol(std::string_view name) const
   }
   return reinterpret_cast<void *>(address);
 #else
-  dlerror();  // 清除可能残留的错误状态
+  dlerror();  // 清除可能残留的错误状态 / clear any stale error state
   void * address = dlsym(handle_, symbol.c_str());
   if (address == nullptr) {
     throw LibraryLoadException(

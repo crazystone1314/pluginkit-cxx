@@ -69,6 +69,9 @@ std::string extractTypeName(std::string_view pretty_function)
   // GCC / Clang：__PRETTY_FUNCTION__ 形如
   //   "... fullTypeName() [with T = my_ns::Foo]"（GCC）
   //   "... fullTypeName() [T = my_ns::Foo]"（Clang）
+  // GCC / Clang: __PRETTY_FUNCTION__ looks like
+  //   "... fullTypeName() [with T = my_ns::Foo]" (GCC)
+  //   "... fullTypeName() [T = my_ns::Foo]" (Clang)
   auto start = pretty_function.find("T = ");
   if (start != std::string_view::npos) {
     start += 4;
@@ -78,6 +81,7 @@ std::string extractTypeName(std::string_view pretty_function)
     }
   }
   // MSVC：__FUNCSIG__ 形如 "... fullTypeName<my_ns::Foo>(void)"
+  // MSVC: __FUNCSIG__ looks like "... fullTypeName<my_ns::Foo>(void)"
   if (name.empty()) {
     start = pretty_function.find("fullTypeName<");
     if (start != std::string_view::npos) {
@@ -92,6 +96,7 @@ std::string extractTypeName(std::string_view pretty_function)
     return std::string(pretty_function);
   }
   // 去掉 MSVC 旧版本附加的 struct/class 前缀
+  // Strip the struct/class prefix added by older MSVC versions
   for (const std::string_view prefix : {"struct ", "class "}) {
     if (name.substr(0, prefix.size()) == prefix) {
       name.erase(0, prefix.size());

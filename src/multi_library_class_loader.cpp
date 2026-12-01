@@ -14,6 +14,7 @@ namespace
 {
 
 /// 用于日志与异常展示的库名（宿主内建显示为 <in-process>）
+/// Library name for logs and exceptions (in-process displays as <in-process>)
 std::string displayName(const std::string & absolute_path)
 {
   return absolute_path.empty() ? std::string("<宿主内建>") : absolute_path;
@@ -27,6 +28,7 @@ MultiLibraryClassLoader::~MultiLibraryClassLoader()
 {
   std::unique_lock<std::shared_mutex> lock(mutex_);
   // 先清空工厂快照再卸载，防止悬垂
+  // Clear the factory snapshots before unloading to prevent dangling pointers
   for (auto & [path, entry] : libraries_) {
     entry.factories.clear();
   }
@@ -48,6 +50,8 @@ void MultiLibraryClassLoader::loadLibrary(const std::string & absolute_path)
   }
 
   // 先在本地构造完整条目，全部成功后才插入（异常安全：失败不残留半加载状态）
+  // Build the complete entry locally first and insert only after everything succeeds
+  // (exception safety: no half-loaded state is left behind on failure)
   LibraryEntry entry;
   if (!absolute_path.empty()) {
     entry.library = std::make_unique<SharedLibrary>(absolute_path);
@@ -82,6 +86,7 @@ int MultiLibraryClassLoader::unloadLibrary(const std::string & absolute_path)
     return it->second.ref_count;
   }
   // 先清空工厂快照，再卸载库（防止快照悬垂）
+  // Clear the factory snapshot first, then unload the library (prevents a dangling snapshot)
   it->second.factories.clear();
   libraries_.erase(it);
   detail::log(LogLevel::Info, "卸载插件库: " + displayName(absolute_path));

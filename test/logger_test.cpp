@@ -42,7 +42,9 @@ TEST(Logger, CustomLoggerReceivesMessages)
   pluginkit::detail::log(LogLevel::Warn, "warn message");
   pluginkit::detail::log(LogLevel::Error, "boom");
 
-  pluginkit::setLogger(nullptr);  // 恢复默认实现
+  // 恢复默认实现
+  // Restore the default implementation
+  pluginkit::setLogger(nullptr);
 
   const auto entries = logger->entries();
   ASSERT_EQ(3u, entries.size());
@@ -56,6 +58,7 @@ TEST(Logger, CustomLoggerReceivesMessages)
 TEST(Logger, DebugGatedWithoutEnvironment)
 {
   // 假定测试进程未设置 PLUGINKIT_DEBUG（常规测试环境）
+  // Assume the test process has no PLUGINKIT_DEBUG set (normal test environment)
   auto logger = std::make_shared<CapturingLogger>();
   pluginkit::setLogger(logger);
 
