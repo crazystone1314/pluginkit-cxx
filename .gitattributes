@@ -1,5 +1,5 @@
-# 默认：由 Git 自动判定文本/二进制，文本入库统一为 LF
-* text=auto
+# 默认：由 Git 自动判定文本/二进制，所有文本入库与检出均统一为 LF
+* text=auto eol=lf
 
 # 源码与文本文件强制 LF
 *.hpp text eol=lf
