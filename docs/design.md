@@ -816,11 +816,11 @@ pluginkit-cxx/
 
 ## 17. 后续实现里程碑
 
-| 里程碑 | 内容 |
-|---|---|
-| M1 | 工程骨架（CMake + 目录 + LICENSE）+ JSON 解析器 + gtest 单测 |
-| M2 | SharedLibrary + MultiLibraryClassLoader + Logger |
-| M3 | MetaObject/注册表/注册宏（含多基类）+ 清单解析与发现 |
-| M4 | ClassLoader\<T\> 完整 API + 宿主内建支持 + 全量单测 |
-| M5 | CMake 打包（extras/find_package）+ CLI 工具 + 示例 |
-| M6 | GitHub Actions 三平台 CI |
+| 里程碑 | 内容 | 状态 |
+|---|---|---|
+| M1 | 工程骨架（CMake + 目录 + LICENSE）+ JSON 解析器 + gtest 单测 | 完成 |
+| M2 | SharedLibrary + MultiLibraryClassLoader + Logger | 完成 |
+| M3 | MetaObject/注册表/注册宏（含多基类）+ 清单解析与发现 | 完成 |
+| M4 | ClassLoader\<T\> 完整 API + 宿主内建支持 + 全量单测 | 完成 |
+| M5 | CMake 打包（extras/find_package）+ CLI 工具 + 示例 | 完成 |
+| M6 | GitHub Actions 三平台 CI | 完成（工作流已就绪，待托管平台实际运行验证） |
