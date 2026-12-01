@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "library": {
+    "path": "greeter_plugins",
+    "name": "greeter_plugins",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "greeter/en",
+      "type": "examples::EnglishGreeter",
+      "base_class_type": "examples::Greeter",
+      "description": "English greeter"
+    },
+    {
+      "name": "greeter/loud",
+      "type": "examples::LoudGreeter",
+      "base_class_type": "examples::Greeter",
+      "description": "Loud greeter（带构造参数）",
+      "dependencies": ["greeter/en"]
+    }
+  ]
+}

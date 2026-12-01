@@ -52,3 +52,13 @@ pluginkit_add_test(json_test json_test.cpp)
 pluginkit_add_test(logger_test logger_test.cpp)
 pluginkit_add_test(shared_library_test shared_library_test.cpp)
 pluginkit_add_test(multi_library_class_loader_test multi_library_class_loader_test.cpp)
+pluginkit_add_test(plugin_manifest_test plugin_manifest_test.cpp)
+pluginkit_add_test(manifest_locator_test manifest_locator_test.cpp)
+pluginkit_add_test(class_loader_test class_loader_test.cpp)
+
+# 宿主内建插件测试：测试可执行文件自身注册插件并导出注册表访问函数
+# ENABLE_EXPORTS：POSIX 下追加 -rdynamic，使弱符号进入动态符号表（dlsym(RTLD_DEFAULT) 可寻）
+pluginkit_add_test(class_loader_inprocess_test class_loader_inprocess_test.cpp global_plugins.cpp)
+set_target_properties(class_loader_inprocess_test PROPERTIES ENABLE_EXPORTS ON)
+target_compile_definitions(class_loader_inprocess_test PRIVATE
+  PLUGINKIT_TEST_INPROCESS_MANIFEST="${CMAKE_CURRENT_SOURCE_DIR}/manifests/in_process.plugin.json")

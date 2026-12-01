@@ -29,7 +29,7 @@ pluginkit 是一个通用的 C++ 动态插件库，功能定位类似 ROS 生态
 | 原则 | 落地方式 |
 |---|---|
 | 运行时零依赖 | 自研 JSON 解析器 + 自研动态库加载层，不依赖 class_loader/nlohmann-json |
-| 类型安全 | C++20 概念（requires）约束构造参数；注册侧 static_assert；基类 typeid 名与构造参数签名运行时校验 |
+| 类型安全 | 注册侧 static_assert；创建时基类 typeid 名与构造参数签名运行时双校验（抽象基类无法用 is_constructible 做编译期校验，设计修正见 §6.5） |
 | RAII | SharedLibrary 封装句柄；shared/unique 指针自定义 deleter 自动管理引用计数 |
 | 线程安全 | 注册表与库管理器用 std::shared_mutex 保护 |
 | 跨平台 | Windows/Linux/macOS，平台差异封装在基础层 |
@@ -288,7 +288,7 @@ private:
 给定清单中的 `library.path` 与清单文件所在目录：
 
 1. 若为绝对路径 → 直接使用
-2. 若为相对名 → 依次在候选目录（清单所在目录、搜索目录、系统库路径交由平台加载器处理）中尝试：
+2. 若为相对名 → 依次在候选目录中尝试（清单所在目录 → 当前工作目录 → 可执行文件目录 → `<exe_dir>/../lib`、`<exe_dir>/../bin`，兼容安装布局）：
    - Windows：`<name>.dll`、`<name>`（含 lib 前缀的组合）
    - Linux：`lib<name>.so`
    - macOS：`lib<name>.dylib`
@@ -409,6 +409,8 @@ namespace {
 
 - 清单 `library.path` 为空串时，视为宿主内建插件
 - 宿主源码同样使用 `PLUGINKIT_EXPORT_CLASS` 注册，访问函数链接进可执行文件
+- 访问函数发射机制：`register_macro.hpp` 以隐藏内联函数 + 强制引用锚点发射，同一 DSO 内多份定义由 inline（MSVC COMDAT）/ weak（GCC/Clang）合并，不冲突
+- **宿主导出要求**：宿主可执行文件必须导出注册表访问函数符号——POSIX 需链接 `-rdynamic`（CMake：`set_target_properties(host PROPERTIES ENABLE_EXPORTS ON)`）；Windows 下 `__declspec(dllexport)` 自动写入可执行文件导出表
 - 加载器解析方式：
 
 | 平台 | 方式 |
@@ -421,9 +423,10 @@ namespace {
 | 校验 | 时机 | 手段 |
 |---|---|---|
 | 插件类可用声明参数构造 | 编译期 | static_assert（is_constructible_v） |
-| 宿主基类 T 可用调用参数构造 | 编译期 | C++20 requires 概念 |
 | 基类匹配 | 运行时 | `typeid(T).name()` 与工厂 `typeidBaseClassName()` 字符串比对 |
 | 构造参数匹配 | 运行时 | 调用侧 `typeid(Args).name()` 拼接签名与工厂 `ctorArgsSignature()` 比对 |
+
+设计修正：原计划用 C++20 requires 概念（`is_constructible_v<T, Args...>`）在宿主侧做编译期校验，但基类 T 通常为抽象类，`is_constructible_v` 恒为 false，该约束不可行；改为注册侧 static_assert + 创建时 typeid/签名双运行时校验，失败抛 CreateClassException。
 
 任一校验失败抛 `CreateClassException`，避免跨 DSO 的未定义行为。
 
@@ -445,10 +448,6 @@ namespace {
 ```cpp
 namespace pluginkit {
 
-// 概念：T 可用 Args... 构造
-template<class T, class... Args>
-concept ConstructibleWith = std::is_constructible_v<T, Args...>;
-
 template<class T>
 class ClassLoader {
 public:
@@ -463,14 +462,14 @@ public:
               std::vector<std::filesystem::path> manifest_paths = {},
               Options options = {});                     // 构造即扫描清单
 
-  // ---- 实例创建（C++20 requires 约束，参数不合法编译期报错）----
-  template<typename... Args> requires ConstructibleWith<T, Args...>
+  // ---- 实例创建（构造参数运行时校验：typeid 基类名 + 参数签名）----
+  template<typename... Args>
   SharedPtr createSharedInstance(const std::string& lookup_name, Args&&... args);
 
-  template<typename... Args> requires ConstructibleWith<T, Args...>
+  template<typename... Args>
   UniquePtr createUniqueInstance(const std::string& lookup_name, Args&&... args);
 
-  template<typename... Args> requires ConstructibleWith<T, Args...>
+  template<typename... Args>
   T* createUnmanagedInstance(const std::string& lookup_name, Args&&... args);
 
   // ---- 查询 ----
@@ -755,15 +754,29 @@ pluginkit-cxx/
 │   └── class_loader.cpp
 ├── test/
 │   ├── CMakeLists.txt
-│   ├── base.hpp                     # 测试基类（无参/带参构造/多基类）
-│   ├── plugins1.cpp / plugins2.cpp / plugins3.cpp
-│   ├── global_plugins.cpp           # 宿主内建插件用例
-│   ├── manifests/test_plugins.plugin.json
+│   ├── base.hpp                     # 测试基类（Fubar/Named）
+│   ├── test_shared_obj.cpp          # 普通动态库（符号查找测试）
+│   ├── test_plugins1.cpp            # 插件库（注册宏/带参构造/多基类）
+│   ├── plugins2.cpp / plugins3.cpp  # 多库用例（M4）
+│   ├── global_plugins.cpp           # 宿主内建插件用例（M4）
+│   ├── manifests/*.plugin.json      # 测试清单（M4）
 │   ├── json_test.cpp
-│   └── utest.cpp
+│   ├── logger_test.cpp
+│   ├── shared_library_test.cpp
+│   ├── multi_library_class_loader_test.cpp
+│   ├── plugin_manifest_test.cpp
+│   └── manifest_locator_test.cpp
 ├── tools/
 │   ├── CMakeLists.txt
 │   └── list_plugins.cpp
+├── examples/
+│   ├── CMakeLists.txt               # 独立工程（find_package 演示）
+│   ├── greeter/                     # 插件库示例（基类/插件/清单/CMake 导出）
+│   └── host/                        # 宿主应用示例
+├── cmake/
+│   ├── pluginkit-config.cmake.in
+│   ├── pluginkit-extras.cmake
+│   └── pluginkit_hide_library_symbols.cmake
 ├── docs/
 │   └── design.md                    # 本文档
 └── .github/workflows/ci.yaml        # 三平台 CI（M6）
@@ -794,7 +807,7 @@ pluginkit-cxx/
 | 注册表 | 跨 DSO 全局注册表 | 每库注册表 + 导出访问函数 |
 | 依赖 | class_loader、console_bridge、tinyxml2 | 运行时零依赖 |
 | C++ 标准 | C++17/20（分发行版） | C++20 |
-| 类型约束 | InterfaceTraits 声明构造参数 | 宏声明参数 + requires 概念 + 运行时签名校验 |
+| 类型约束 | InterfaceTraits 声明构造参数 | 宏声明参数 + 运行时 typeid/签名双校验 |
 | 宿主内建插件 | 隐式支持 | 显式支持（空 path 清单） |
 | 多基类注册 | 支持（重复注册） | 专用宏显式支持 |
 | 插件依赖 | 无 | 元数据声明 + 查询接口 |

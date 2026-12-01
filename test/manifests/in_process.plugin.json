@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "library": {
+    "path": "",
+    "name": "in-process-test"
+  },
+  "plugins": [
+    {
+      "name": "inproc/global",
+      "type": "test_global::GlobalGreeter",
+      "base_class_type": "test_base::Fubar",
+      "description": "宿主内建插件（注册在测试可执行文件内）"
+    }
+  ]
+}

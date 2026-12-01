@@ -1,0 +1,6 @@
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/pluginkit-targets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/pluginkit-extras.cmake")
+
+check_required_components(pluginkit)

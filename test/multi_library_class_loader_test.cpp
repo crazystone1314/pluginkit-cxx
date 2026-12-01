@@ -45,15 +45,34 @@ TEST(MultiLibraryClassLoader, LoadFindCreateUnload)
   EXPECT_EQ("test_plugins1::Foo", foo_instance->name());
   delete foo_instance;
 
+  // 构造参数签名校验：无参与带各参
+  EXPECT_TRUE(foo->ctorArgsSignature().empty());
+
   // 带参构造创建
   AbstractMetaObjectBase * bar = loader.getMetaObject(
     fullTypeName<test_base::Fubar>(), "test_plugins1::Bar");
   ASSERT_NE(nullptr, bar);
+  EXPECT_EQ(
+    pluginkit::impl::makeCtorArgsSignature<std::string>(), bar->ctorArgsSignature());
   std::tuple<std::string> bar_args{"!"};
   auto * bar_instance = static_cast<test_base::Fubar *>(bar->createRaw(&bar_args));
   ASSERT_NE(nullptr, bar_instance);
   EXPECT_EQ("test_plugins1::Bar!", bar_instance->name());
   delete bar_instance;
+
+  // 多基类注册：同一派生类在两个基类名下各有一个工厂
+  AbstractMetaObjectBase * widget_via_fubar = loader.getMetaObject(
+    fullTypeName<test_base::Fubar>(), "test_plugins1::Widget");
+  AbstractMetaObjectBase * widget_via_named = loader.getMetaObject(
+    fullTypeName<test_base::Named>(), "test_plugins1::Widget");
+  ASSERT_NE(nullptr, widget_via_fubar);
+  ASSERT_NE(nullptr, widget_via_named);
+  EXPECT_NE(widget_via_fubar, widget_via_named);
+  auto * widget_instance =
+    static_cast<test_base::Named *>(widget_via_named->createRaw(&no_args));
+  ASSERT_NE(nullptr, widget_instance);
+  EXPECT_EQ("widget-label", widget_instance->label());
+  delete widget_instance;
 
   // 未知基类/派生类返回 nullptr
   EXPECT_EQ(nullptr, loader.getMetaObject("no::SuchBase", "test_plugins1::Foo"));
@@ -77,7 +96,8 @@ TEST(MultiLibraryClassLoader, MetaObjectsForLibrary)
 
   loader.loadLibrary(kPluginsPath);
   const auto factories = loader.getMetaObjectsForLibrary(kPluginsPath);
-  EXPECT_EQ(2u, factories.size());
+  // Foo×1 + Bar×1 + Widget×2（两个基类各一个工厂）
+  EXPECT_EQ(4u, factories.size());
   loader.unloadLibrary(kPluginsPath);
 }
 
