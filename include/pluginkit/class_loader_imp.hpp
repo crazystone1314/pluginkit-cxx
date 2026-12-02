@@ -110,8 +110,8 @@ void ClassLoader<T>::rediscoverLocked()
       if (existing != classes_available_.end()) {
         detail::log(
           LogLevel::Warn,
-          "查找名重复，后者覆盖前者: " + desc.lookup_name + "（" +
-          existing->second.manifest_path + " -> " + desc.manifest_path + "）");
+          "Duplicate lookup name, later definition overrides earlier: " + desc.lookup_name +
+          " (" + existing->second.manifest_path + " -> " + desc.manifest_path + ")");
       }
       classes_available_[desc.lookup_name] = desc;
     }
@@ -129,8 +129,8 @@ const PluginDesc & ClassLoader<T>::findDescLocked(const std::string & lookup_nam
   const auto it = classes_available_.find(lookup_name);
   if (it == classes_available_.end()) {
     throw PluginNotFoundException(
-      "插件未在清单中声明: \"" + lookup_name + "\"（基类 " + base_class_ +
-      "；可用查找名见 getDeclaredClasses()）");
+      "Plugin not declared in any manifest: \"" + lookup_name + "\" (base class " + base_class_ +
+      "; see getDeclaredClasses() for available lookup names)");
   }
   return it->second;
 }
@@ -158,24 +158,26 @@ T * ClassLoader<T>::createRawLocked(const PluginDesc & desc, Args && ... args)
       loader_->getMetaObject(base_class_, desc.derived_class);
     if (factory == nullptr) {
       throw CreateClassException(
-        "注册表中不存在工厂（基类 " + base_class_ + "，派生类 " + desc.derived_class +
-        "）：检查插件库是否被正确加载、注册宏声明的基类是否与清单一致");
+        "No factory in registry (base=" + base_class_ + ", derived=" + desc.derived_class +
+        "): check that the library is loaded and the registration macro's base class "
+        "matches the manifest");
     }
     // 基类一致性：跨 DSO 安全的名字符串比对（不比较 type_info 指针）
     // Base-class consistency: cross-DSO-safe name-string comparison (never compares type_info pointers)
     if (factory->typeidBaseClassName() != typeid(T).name()) {
       throw CreateClassException(
-        "基类不匹配: 宿主 typeid(T).name()=\"" + std::string(typeid(T).name()) +
-        "\"，工厂声明 typeid 名=\"" + factory->typeidBaseClassName() +
-        "\"（派生类 " + desc.derived_class + "）");
+        "Base class mismatch: host typeid(T).name()=\"" + std::string(typeid(T).name()) +
+        "\", factory-declared typeid name=\"" + factory->typeidBaseClassName() +
+        "\" (derived class " + desc.derived_class + ")");
     }
     // 构造参数签名校验
     // Constructor-argument signature check
     const std::string expected = detail::impl_detail::ctorSignatureOf<Args...>();
     if (factory->ctorArgsSignature() != expected) {
       throw CreateClassException(
-        "构造参数签名不匹配: 调用 \"" + expected + "\"，工厂声明 \"" +
-        factory->ctorArgsSignature() + "\"（派生类 " + desc.derived_class + "）");
+        "Constructor argument signature mismatch: called \"" + expected + "\", factory " +
+        "declares \"" + factory->ctorArgsSignature() + "\" (derived class " + desc.derived_class +
+        ")");
     }
 
     std::tuple<std::decay_t<Args>...> args_tuple(std::forward<Args>(args)...);
@@ -186,13 +188,16 @@ T * ClassLoader<T>::createRawLocked(const PluginDesc & desc, Args && ... args)
       throw;
     } catch (const std::exception & e) {
       throw CreateClassException(
-        "插件构造函数抛出异常（派生类 " + desc.derived_class + "）: " + e.what());
+        "Plugin constructor threw an exception (derived class " + desc.derived_class + "): " +
+        e.what());
     } catch (...) {
       throw CreateClassException(
-        "插件构造函数抛出未知异常（派生类 " + desc.derived_class + "）");
+        "Plugin constructor threw an unknown exception (derived class " + desc.derived_class +
+        ")");
     }
     if (raw == nullptr) {
-      throw CreateClassException("插件工厂返回空指针（派生类 " + desc.derived_class + "）");
+      throw CreateClassException(
+        "Plugin factory returned a null pointer (derived class " + desc.derived_class + ")");
     }
     return static_cast<T *>(raw);
   } catch (...) {

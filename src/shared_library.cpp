@@ -53,12 +53,12 @@ std::string lastOsError()
     LocalFree(buffer);
   }
   if (message.empty()) {
-    message = "Windows 错误码 " + std::to_string(code);
+    message = "Windows error code " + std::to_string(code);
   }
   return message;
 #else
   const char * error = dlerror();
-  return error != nullptr ? std::string(error) : std::string("未知 dlopen 错误");
+  return error != nullptr ? std::string(error) : std::string("unknown dlopen error");
 #endif
 }
 
@@ -67,7 +67,7 @@ std::string lastOsError()
 SharedLibrary::SharedLibrary(const std::filesystem::path & path)
 : path_(path)
 {
-  detail::log(LogLevel::Debug, "加载动态库: " + path_.string());
+  detail::log(LogLevel::Debug, "Loading shared library: " + path_.string());
 #if defined(_WIN32)
   handle_ = LoadLibraryExW(path_.c_str(), nullptr, 0);
 #else
@@ -75,7 +75,7 @@ SharedLibrary::SharedLibrary(const std::filesystem::path & path)
 #endif
   if (handle_ == nullptr) {
     throw LibraryLoadException(
-      "加载动态库失败: " + path_.string() + "（" + lastOsError() + "）");
+      "Failed to load shared library: " + path_.string() + " (" + lastOsError() + ")");
   }
 }
 
@@ -106,7 +106,7 @@ void SharedLibrary::close() noexcept
   if (handle_ == nullptr) {
     return;
   }
-  detail::log(LogLevel::Debug, "卸载动态库: " + path_.string());
+  detail::log(LogLevel::Debug, "Unloading shared library: " + path_.string());
 #if defined(_WIN32)
   FreeLibrary(static_cast<HMODULE>(handle_));
 #else
@@ -118,14 +118,15 @@ void SharedLibrary::close() noexcept
 void * SharedLibrary::loadSymbol(std::string_view name) const
 {
   if (handle_ == nullptr) {
-    throw LibraryLoadException("库未加载: " + path_.string());
+    throw LibraryLoadException("Library not loaded: " + path_.string());
   }
   const std::string symbol(name);
 #if defined(_WIN32)
   const FARPROC address = GetProcAddress(static_cast<HMODULE>(handle_), symbol.c_str());
   if (address == nullptr) {
     throw LibraryLoadException(
-      "查找符号失败: " + symbol + "（库 " + path_.string() + "，" + lastOsError() + "）");
+      "Symbol lookup failed: " + symbol + " (library " + path_.string() + ", " +
+      lastOsError() + ")");
   }
   return reinterpret_cast<void *>(address);
 #else
@@ -133,7 +134,8 @@ void * SharedLibrary::loadSymbol(std::string_view name) const
   void * address = dlsym(handle_, symbol.c_str());
   if (address == nullptr) {
     throw LibraryLoadException(
-      "查找符号失败: " + symbol + "（库 " + path_.string() + "，" + lastOsError() + "）");
+      "Symbol lookup failed: " + symbol + " (library " + path_.string() + ", " +
+      lastOsError() + ")");
   }
   return address;
 #endif

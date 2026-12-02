@@ -28,15 +28,16 @@ namespace fs = std::filesystem;
 void printUsage()
 {
   std::printf(
-    "用法: pluginkit_list_plugins [--verbose] [search_dir...]\n"
+    "Usage: pluginkit_list_plugins [--verbose] [search_dir...]\n"
     "\n"
-    "列出环境中发现的 *.plugin.json 清单及其中声明的插件。\n"
+    "List the *.plugin.json manifests discovered in the environment and the plugins\n"
+    "declared in them.\n"
     "\n"
-    "  --verbose, -v   显示搜索路径、清单绝对路径与库解析结果\n"
-    "  --help, -h      显示本帮助\n"
+    "  --verbose, -v   show search paths, absolute manifest paths and resolved library paths\n"
+    "  --help, -h      show this help\n"
     "\n"
-    "搜索顺序：显式目录 > 环境变量 PLUGINKIT_PLUGIN_PATH > 默认目录\n"
-    "（可执行文件目录、当前目录、<exe_dir>/../share/pluginkit）\n");
+    "Search order: explicit dirs > PLUGINKIT_PLUGIN_PATH > default dirs\n"
+    "(executable dir, current dir, <exe_dir>/../share/pluginkit)\n");
 }
 
 std::string joinDirs(const std::vector<fs::path> & dirs)
@@ -48,42 +49,42 @@ std::string joinDirs(const std::vector<fs::path> & dirs)
     }
     text += dir.string();
   }
-  return text.empty() ? std::string("<无>") : text;
+  return text.empty() ? std::string("<none>") : text;
 }
 
 void printManifest(const fs::path & manifest_path, bool verbose)
 {
   const pluginkit::PluginManifest manifest = pluginkit::PluginManifest::fromFile(manifest_path);
 
-  std::printf("清单: %s\n",
+  std::printf("Manifest: %s\n",
     verbose ? manifest_path.string().c_str()
             : manifest_path.filename().string().c_str());
-  std::string library_line = "  库: ";
+  std::string library_line = "  Library: ";
   library_line += manifest.libraryName();
-  library_line += "（";
-  library_line += manifest.libraryPath().empty() ? "<宿主内建>" : manifest.libraryPath();
+  library_line += " (";
+  library_line += manifest.libraryPath().empty() ? "<in-process>" : manifest.libraryPath();
   if (!manifest.libraryVersion().empty()) {
-    library_line += "，v" + manifest.libraryVersion();
+    library_line += ", v" + manifest.libraryVersion();
   }
-  library_line += "）";
+  library_line += ")";
   std::printf("%s\n", library_line.c_str());
 
   if (verbose && !manifest.libraryPath().empty()) {
     try {
       const std::string resolved = pluginkit::detail::resolveLibraryPath(
         manifest.libraryPath(), manifest_path.string());
-      std::printf("  解析库路径: %s\n", resolved.c_str());
+      std::printf("  Resolved library path: %s\n", resolved.c_str());
     } catch (const pluginkit::LibraryLoadException & e) {
-      std::printf("  [警告] %s\n", e.what());
+      std::printf("  [warning] %s\n", e.what());
     }
   }
 
   for (const pluginkit::PluginDesc & desc : manifest.plugins()) {
     std::printf(
-      "  - %s  [基类 %s]\n", desc.lookup_name.c_str(), desc.base_class.c_str());
-    std::printf("      类型: %s\n", desc.derived_class.c_str());
+      "  - %s  [base class %s]\n", desc.lookup_name.c_str(), desc.base_class.c_str());
+    std::printf("      type: %s\n", desc.derived_class.c_str());
     if (!desc.description.empty()) {
-      std::printf("      描述: %s\n", desc.description.c_str());
+      std::printf("      description: %s\n", desc.description.c_str());
     }
     if (!desc.dependencies.empty()) {
       std::string dependencies;
@@ -93,7 +94,7 @@ void printManifest(const fs::path & manifest_path, bool verbose)
         }
         dependencies += name;
       }
-      std::printf("      依赖: %s\n", dependencies.c_str());
+      std::printf("      dependencies: %s\n", dependencies.c_str());
     }
   }
 }
@@ -117,18 +118,18 @@ int main(int argc, char ** argv)
   }
 
   if (verbose) {
-    std::printf("显式搜索目录: %s\n", joinDirs(search_dirs).c_str());
+    std::printf("Explicit search dirs: %s\n", joinDirs(search_dirs).c_str());
     std::printf(
-      "环境变量 PLUGINKIT_PLUGIN_PATH: %s\n",
+      "Environment variable PLUGINKIT_PLUGIN_PATH: %s\n",
       joinDirs(pluginkit::ManifestLocator::environmentSearchDirs()).c_str());
-    std::printf("可执行文件: %s\n", pluginkit::ManifestLocator::executablePath().string().c_str());
+    std::printf("Executable: %s\n", pluginkit::ManifestLocator::executablePath().string().c_str());
     std::printf("\n");
   }
 
   const std::vector<fs::path> manifests =
     pluginkit::ManifestLocator::findManifests({}, search_dirs);
   if (manifests.empty()) {
-    std::printf("未发现任何 *.plugin.json 清单\n");
+    std::printf("No *.plugin.json manifest found\n");
     return 0;
   }
 
@@ -138,11 +139,13 @@ int main(int argc, char ** argv)
       printManifest(manifest_path, verbose);
     } catch (const pluginkit::PluginkitException & e) {
       ++failed;
-      std::printf("[错误] 清单解析失败: %s\n  %s\n", manifest_path.string().c_str(), e.what());
+      std::printf(
+        "[error] failed to parse manifest: %s\n  %s\n",
+        manifest_path.string().c_str(), e.what());
     }
     std::printf("\n");
   }
 
-  std::printf("共发现 %zu 个清单，失败 %d 个\n", manifests.size(), failed);
+  std::printf("Discovered %zu manifest(s), %d failed\n", manifests.size(), failed);
   return failed == 0 ? 0 : 1;
 }

@@ -126,7 +126,7 @@ std::vector<fs::path> ManifestLocator::findManifests(
     } else if (fs::is_regular_file(path, error)) {
       add_file(path);
     } else {
-      detail::log(LogLevel::Warn, "清单路径不存在，已跳过: " + path.string());
+      detail::log(LogLevel::Warn, "Manifest path does not exist, skipped: " + path.string());
     }
   }
 
@@ -158,7 +158,7 @@ std::vector<fs::path> ManifestLocator::findManifests(
 
   detail::log(
     LogLevel::Debug,
-    "发现插件清单 " + std::to_string(result.size()) + " 个");
+    "Discovered plugin manifests: " + std::to_string(result.size()));
   return result;
 }
 

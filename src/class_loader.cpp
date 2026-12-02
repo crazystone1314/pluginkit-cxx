@@ -78,18 +78,18 @@ std::string resolveLibraryPath(
         if (!error) {
           detail::log(
             LogLevel::Debug,
-            "解析插件库路径: " + declared_path + " -> " + absolute.string());
+            "Resolved plugin library path: " + declared_path + " -> " + absolute.string());
           return absolute.string();
         }
       }
     }
   }
 
-  std::string message = "无法解析插件库路径: \"" + declared_path + "\"";
+  std::string message = "Unable to resolve plugin library path: \"" + declared_path + "\"";
   if (!manifest_path.empty()) {
-    message += "（清单 " + manifest_path + "）";
+    message += " (manifest " + manifest_path + ")";
   }
-  message += "；已尝试:";
+  message += "; tried:";
   for (const std::string & candidate : tried) {
     message += "\n  - " + candidate;
   }

@@ -124,7 +124,7 @@ public:
   {
     static_assert(
       std::is_constructible_v<C, Args...>,
-      "插件类必须可用注册时声明的参数构造");
+      "Plugin class must be constructible with the arguments declared at registration");
     getLocalRegistry().add(baseClassName(), derivedClassName(), this);
   }
 

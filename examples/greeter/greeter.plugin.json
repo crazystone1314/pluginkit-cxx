@@ -16,7 +16,7 @@
       "name": "greeter/loud",
       "type": "examples::LoudGreeter",
       "base_class_type": "examples::Greeter",
-      "description": "Loud greeter（带构造参数）",
+      "description": "Loud greeter (with constructor arguments)",
       "dependencies": ["greeter/en"]
     }
   ]

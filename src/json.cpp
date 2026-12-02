@@ -59,7 +59,7 @@ public:
     Value value = parseValue(0);
     skipWhitespace();
     if (pos_ != text_.size()) {
-      fail("顶层存在多余内容");
+      fail("trailing content after top-level value");
     }
     return value;
   }
@@ -68,10 +68,10 @@ private:
   Value parseValue(int depth)
   {
     if (depth >= kMaxDepth) {
-      fail("嵌套深度超过上限 " + std::to_string(kMaxDepth));
+      fail("nesting depth exceeds limit " + std::to_string(kMaxDepth));
     }
     if (pos_ >= text_.size()) {
-      fail("意外的文本结尾，期望一个值");
+      fail("unexpected end of input, expected a value");
     }
     switch (text_[pos_]) {
       case '{':
@@ -93,7 +93,7 @@ private:
         if (text_[pos_] == '-' || isDigit(text_[pos_])) {
           return parseNumber();
         }
-        fail(std::string("非法的值起始字符 '") + text_[pos_] + "'");
+        fail(std::string("invalid value start character '") + text_[pos_] + "'");
     }
   }
 
@@ -109,18 +109,18 @@ private:
     while (true) {
       skipWhitespace();
       if (peek() != '"') {
-        fail("期望对象键（字符串）");
+        fail("expected object key (string)");
       }
       std::string key = parseString();
       skipWhitespace();
       if (peek() != ':') {
-        fail("期望 ':'");
+        fail("expected ':'");
       }
       ++pos_;
       skipWhitespace();
       Value value = parseValue(depth + 1);
       if (object.find(key) != object.end()) {
-        fail("对象中存在重复键: \"" + key + "\"");
+        fail("duplicate key in object: \"" + key + "\"");
       }
       object.emplace(std::move(key), std::move(value));
       skipWhitespace();
@@ -128,7 +128,7 @@ private:
         ++pos_;
         skipWhitespace();
         if (peek() == '}') {
-          fail("对象存在多余逗号");
+          fail("trailing comma in object");
         }
         continue;
       }
@@ -136,7 +136,7 @@ private:
         ++pos_;
         break;
       }
-      fail("期望 ',' 或 '}'");
+      fail("expected ',' or '}'");
     }
     return Value(std::move(object));
   }
@@ -158,7 +158,7 @@ private:
         ++pos_;
         skipWhitespace();
         if (peek() == ']') {
-          fail("数组存在多余逗号");
+          fail("trailing comma in array");
         }
         continue;
       }
@@ -166,7 +166,7 @@ private:
         ++pos_;
         break;
       }
-      fail("期望 ',' 或 ']'");
+      fail("expected ',' or ']'");
     }
     return Value(std::move(array));
   }
@@ -179,7 +179,7 @@ private:
     std::string out;
     while (true) {
       if (pos_ >= text_.size()) {
-        fail("字符串未闭合");
+        fail("unterminated string");
       }
       const unsigned char ch = static_cast<unsigned char>(text_[pos_]);
       if (ch == '"') {
@@ -192,7 +192,7 @@ private:
         continue;
       }
       if (ch < 0x20) {
-        fail("字符串中包含未转义的控制字符");
+        fail("unescaped control character in string");
       }
       out.push_back(static_cast<char>(ch));
       ++pos_;
@@ -202,7 +202,7 @@ private:
   void parseEscape(std::string & out)
   {
     if (pos_ >= text_.size()) {
-      fail("转义序列未完成");
+      fail("incomplete escape sequence");
     }
     const char ch = text_[pos_++];
     switch (ch) {
@@ -234,7 +234,7 @@ private:
         appendUtf8(out, parseUnicodeCodePoint());
         return;
       default:
-        fail(std::string("非法转义字符 '\\") + ch + "'");
+        fail(std::string("invalid escape character '\\") + ch + "'");
     }
   }
 
@@ -244,7 +244,7 @@ private:
   {
     const std::uint32_t first = parseHex4();
     if (first >= 0xDC00 && first <= 0xDFFF) {
-      fail("孤立的 UTF-16 低位代理");
+      fail("lone UTF-16 low surrogate");
     }
     if (first < 0xD800 || first > 0xDBFF) {
       return first;
@@ -252,12 +252,12 @@ private:
     // 高位代理：必须紧跟低位代理
     // High surrogate: must be immediately followed by a low surrogate
     if (pos_ + 1 >= text_.size() || text_[pos_] != '\\' || text_[pos_ + 1] != 'u') {
-      fail("UTF-16 高位代理后缺少低位代理");
+      fail("missing low surrogate after UTF-16 high surrogate");
     }
     pos_ += 2;
     const std::uint32_t second = parseHex4();
     if (second < 0xDC00 || second > 0xDFFF) {
-      fail("UTF-16 低位代理无效");
+      fail("invalid UTF-16 low surrogate");
     }
     return 0x10000 + ((first - 0xD800) << 10) + (second - 0xDC00);
   }
@@ -267,7 +267,7 @@ private:
     std::uint32_t value = 0;
     for (int i = 0; i < 4; ++i) {
       if (pos_ >= text_.size()) {
-        fail("\\u 转义不完整");
+        fail("incomplete \\u escape");
       }
       const char ch = text_[pos_++];
       value <<= 4;
@@ -278,7 +278,7 @@ private:
       } else if (ch >= 'A' && ch <= 'F') {
         value |= static_cast<std::uint32_t>(ch - 'A' + 10);
       } else {
-        fail("\\u 转义包含非十六进制字符");
+        fail("non-hex character in \\u escape");
       }
     }
     return value;
@@ -291,14 +291,14 @@ private:
       ++pos_;
     }
     if (pos_ >= text_.size() || !isDigit(text_[pos_])) {
-      fail("数值格式错误");
+      fail("malformed number");
     }
     // 整数部分（禁止前导零）
     // Integer part (leading zeros forbidden)
     if (text_[pos_] == '0') {
       ++pos_;
       if (pos_ < text_.size() && isDigit(text_[pos_])) {
-        fail("数值不允许前导零");
+        fail("leading zeros are not allowed in numbers");
       }
     } else {
       while (pos_ < text_.size() && isDigit(text_[pos_])) {
@@ -310,7 +310,7 @@ private:
       is_float = true;
       ++pos_;
       if (pos_ >= text_.size() || !isDigit(text_[pos_])) {
-        fail("小数点后缺少数字");
+        fail("missing digits after decimal point");
       }
       while (pos_ < text_.size() && isDigit(text_[pos_])) {
         ++pos_;
@@ -323,7 +323,7 @@ private:
         ++pos_;
       }
       if (pos_ >= text_.size() || !isDigit(text_[pos_])) {
-        fail("指数部分缺少数字");
+        fail("missing digits in exponent");
       }
       while (pos_ < text_.size() && isDigit(text_[pos_])) {
         ++pos_;
@@ -372,10 +372,10 @@ private:
     char * end = nullptr;
     const double value = std::strtod(buffer.c_str(), &end);
     if (end != buffer.c_str() + buffer.size()) {
-      fail("数值格式错误");
+      fail("malformed number");
     }
     if (!std::isfinite(value)) {
-      fail("数值超出可表示范围");
+      fail("number out of representable range");
     }
     return Value(value);
   }
@@ -383,7 +383,7 @@ private:
   void expectLiteral(std::string_view literal)
   {
     if (text_.substr(pos_, literal.size()) != literal) {
-      fail("非法字面量");
+      fail("invalid literal");
     }
     pos_ += literal.size();
   }
@@ -437,8 +437,8 @@ private:
     }
 
     std::string message =
-      "JSON 解析错误（第 " + std::to_string(line) + " 行第 " + std::to_string(column) +
-      " 列）: " + what;
+      "JSON parse error (line " + std::to_string(line) + ", column " +
+      std::to_string(column) + "): " + what;
     if (!context.empty()) {
       message += "\n  " + context;
       message += "\n  " + std::string(pos_ - line_start, ' ') + '^';
@@ -612,7 +612,7 @@ bool Value::as_bool() const
     return *value;
   }
   throw JsonTypeException(
-    std::string("值不是布尔类型（实际为 ") + typeName(type()) + "）");
+    std::string("value is not a boolean (actual type: ") + typeName(type()) + ")");
 }
 
 std::int64_t Value::as_int64() const
@@ -624,10 +624,10 @@ std::int64_t Value::as_int64() const
     if (*value <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
       return static_cast<std::int64_t>(*value);
     }
-    throw JsonTypeException("整数值超出 int64 可表示范围");
+    throw JsonTypeException("integer value out of int64 range");
   }
   throw JsonTypeException(
-    std::string("值不是整数类型（实际为 ") + typeName(type()) + "）");
+    std::string("value is not an integer (actual type: ") + typeName(type()) + ")");
 }
 
 std::uint64_t Value::as_uint64() const
@@ -639,10 +639,10 @@ std::uint64_t Value::as_uint64() const
     if (*value >= 0) {
       return static_cast<std::uint64_t>(*value);
     }
-    throw JsonTypeException("负整数无法转换为 uint64");
+    throw JsonTypeException("negative integer cannot be converted to uint64");
   }
   throw JsonTypeException(
-    std::string("值不是整数类型（实际为 ") + typeName(type()) + "）");
+    std::string("value is not an integer (actual type: ") + typeName(type()) + ")");
 }
 
 double Value::as_double() const
@@ -657,7 +657,7 @@ double Value::as_double() const
     return static_cast<double>(*value);
   }
   throw JsonTypeException(
-    std::string("值不是数值类型（实际为 ") + typeName(type()) + "）");
+    std::string("value is not a number (actual type: ") + typeName(type()) + ")");
 }
 
 const std::string & Value::as_string() const
@@ -666,7 +666,7 @@ const std::string & Value::as_string() const
     return *value;
   }
   throw JsonTypeException(
-    std::string("值不是字符串类型（实际为 ") + typeName(type()) + "）");
+    std::string("value is not a string (actual type: ") + typeName(type()) + ")");
 }
 
 const Value::Array & Value::as_array() const
@@ -675,7 +675,7 @@ const Value::Array & Value::as_array() const
     return **value;
   }
   throw JsonTypeException(
-    std::string("值不是数组类型（实际为 ") + typeName(type()) + "）");
+    std::string("value is not an array (actual type: ") + typeName(type()) + ")");
 }
 
 const Value::Object & Value::as_object() const
@@ -684,7 +684,7 @@ const Value::Object & Value::as_object() const
     return **value;
   }
   throw JsonTypeException(
-    std::string("值不是对象类型（实际为 ") + typeName(type()) + "）");
+    std::string("value is not an object (actual type: ") + typeName(type()) + ")");
 }
 
 const Value & Value::at(std::string_view key) const
@@ -692,11 +692,11 @@ const Value & Value::at(std::string_view key) const
   const Object * object = objectPtr();
   if (object == nullptr) {
     throw JsonTypeException(
-      std::string("值不是对象类型（实际为 ") + typeName(type()) + "）");
+      std::string("value is not an object (actual type: ") + typeName(type()) + ")");
   }
   const auto it = object->find(key);
   if (it == object->end()) {
-    throw JsonTypeException("缺少键: \"" + std::string(key) + "\"");
+    throw JsonTypeException("missing key: \"" + std::string(key) + "\"");
   }
   return it->second;
 }
@@ -706,11 +706,12 @@ const Value & Value::at(std::size_t index) const
   const Array * array = arrayPtr();
   if (array == nullptr) {
     throw JsonTypeException(
-      std::string("值不是数组类型（实际为 ") + typeName(type()) + "）");
+      std::string("value is not an array (actual type: ") + typeName(type()) + ")");
   }
   if (index >= array->size()) {
     throw JsonTypeException(
-      "数组下标越界: " + std::to_string(index) + " >= " + std::to_string(array->size()));
+      "array index out of range: " + std::to_string(index) + " >= " +
+      std::to_string(array->size()));
   }
   return (*array)[index];
 }

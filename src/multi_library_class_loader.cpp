@@ -17,7 +17,7 @@ namespace
 /// Library name for logs and exceptions (in-process displays as <in-process>)
 std::string displayName(const std::string & absolute_path)
 {
-  return absolute_path.empty() ? std::string("<宿主内建>") : absolute_path;
+  return absolute_path.empty() ? std::string("<in-process>") : absolute_path;
 }
 
 }  // namespace
@@ -44,7 +44,7 @@ void MultiLibraryClassLoader::loadLibrary(const std::string & absolute_path)
     ++it->second.ref_count;
     detail::log(
       LogLevel::Debug,
-      "库引用计数增加: " + displayName(absolute_path) + " -> " +
+      "Library ref count increased: " + displayName(absolute_path) + " -> " +
       std::to_string(it->second.ref_count));
     return;
   }
@@ -65,8 +65,8 @@ void MultiLibraryClassLoader::loadLibrary(const std::string & absolute_path)
 
   detail::log(
     LogLevel::Info,
-    "加载插件库: " + displayName(absolute_path) + "（工厂 " +
-    std::to_string(entry.factories.size()) + " 个）");
+    "Loaded plugin library: " + displayName(absolute_path) + " (" +
+    std::to_string(entry.factories.size()) + " factories)");
   libraries_.emplace(absolute_path, std::move(entry));
 }
 
@@ -76,12 +76,13 @@ int MultiLibraryClassLoader::unloadLibrary(const std::string & absolute_path)
 
   const auto it = libraries_.find(absolute_path);
   if (it == libraries_.end()) {
-    throw LibraryUnloadException("库未加载，无法卸载: " + displayName(absolute_path));
+    throw LibraryUnloadException(
+      "Library not loaded, cannot unload: " + displayName(absolute_path));
   }
   if (--it->second.ref_count > 0) {
     detail::log(
       LogLevel::Debug,
-      "库引用计数减少: " + displayName(absolute_path) + " -> " +
+      "Library ref count decreased: " + displayName(absolute_path) + " -> " +
       std::to_string(it->second.ref_count));
     return it->second.ref_count;
   }
@@ -89,7 +90,7 @@ int MultiLibraryClassLoader::unloadLibrary(const std::string & absolute_path)
   // Clear the factory snapshot first, then unload the library (prevents a dangling snapshot)
   it->second.factories.clear();
   libraries_.erase(it);
-  detail::log(LogLevel::Info, "卸载插件库: " + displayName(absolute_path));
+  detail::log(LogLevel::Info, "Unloaded plugin library: " + displayName(absolute_path));
   return 0;
 }
 
@@ -146,15 +147,16 @@ MultiLibraryClassLoader::RegistryAccessor MultiLibraryClassLoader::resolveRegist
     symbol = loadGlobalSymbol(impl::kRegistryAccessorSymbol);
     if (symbol == nullptr) {
       throw LibraryLoadException(
-        "宿主内建插件注册表访问函数不存在: 宿主未注册任何 pluginkit 插件");
+        "In-process plugin registry accessor not found: "
+        "no pluginkit plugin has been registered by the host");
     }
   } else {
     try {
       symbol = library->loadSymbol(impl::kRegistryAccessorSymbol);
     } catch (const LibraryLoadException & e) {
       throw LibraryLoadException(
-        "库中未找到注册表访问函数 " + std::string(impl::kRegistryAccessorSymbol) +
-        "（不是 pluginkit 插件库？）: " + absolute_path + "\n" + e.what());
+        "Registry accessor symbol not found: " + std::string(impl::kRegistryAccessorSymbol) +
+        " (not a pluginkit plugin library?): " + absolute_path + "\n" + e.what());
     }
   }
   return reinterpret_cast<RegistryAccessor>(symbol);

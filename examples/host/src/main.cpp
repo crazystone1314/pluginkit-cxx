@@ -27,10 +27,10 @@ int main(int argc, char ** argv)
     pluginkit::ClassLoader<examples::Greeter> loader("examples::Greeter", manifests);
 
     const std::vector<std::string> classes = loader.getDeclaredClasses();
-    std::printf("发现 %zu 个 Greeter 插件:\n", classes.size());
+    std::printf("Discovered %zu Greeter plugin(s):\n", classes.size());
     for (const std::string & name : classes) {
       std::printf(
-        "  - %s（%s）%s\n", name.c_str(), loader.getClassType(name).c_str(),
+        "  - %s (%s) %s\n", name.c_str(), loader.getClassType(name).c_str(),
         loader.getClassDescription(name).c_str());
     }
 
@@ -41,7 +41,7 @@ int main(int argc, char ** argv)
     std::printf("greeter/loud -> %s\n", loud->greet().c_str());
     return 0;
   } catch (const pluginkit::PluginkitException & e) {
-    std::printf("错误: %s\n", e.what());
+    std::printf("Error: %s\n", e.what());
     return 1;
   }
 }

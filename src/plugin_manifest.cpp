@@ -20,12 +20,12 @@ constexpr int kSupportedSchemaVersion = 1;
 
 std::string displayPath(const std::string & manifest_path)
 {
-  return manifest_path.empty() ? std::string("<内存>") : manifest_path;
+  return manifest_path.empty() ? std::string("<memory>") : manifest_path;
 }
 
 [[noreturn]] void fail(const std::string & manifest_path, const std::string & what)
 {
-  throw ManifestFormatException("清单 " + displayPath(manifest_path) + ": " + what);
+  throw ManifestFormatException("Manifest " + displayPath(manifest_path) + ": " + what);
 }
 
 /// 取必填成员；缺失抛 ManifestFormatException（而非 JsonTypeException）
@@ -35,7 +35,7 @@ const json::Value & requireMember(
   const std::string & manifest_path)
 {
   if (!object.contains(key)) {
-    fail(manifest_path, "缺少必填字段 " + field);
+    fail(manifest_path, "missing required field " + field);
   }
   return object.at(key);
 }
@@ -46,7 +46,7 @@ std::string requireString(
 {
   const json::Value & value = requireMember(object, key, field, manifest_path);
   if (!value.is_string()) {
-    fail(manifest_path, field + " 应为字符串");
+    fail(manifest_path, field + " must be a string");
   }
   return value.as_string();
 }
@@ -62,7 +62,7 @@ std::string optionalString(
   }
   const json::Value & value = object.at(key);
   if (!value.is_string()) {
-    fail(manifest_path, field + " 应为字符串");
+    fail(manifest_path, field + " must be a string");
   }
   return value.as_string();
 }
@@ -126,21 +126,21 @@ PluginManifest PluginManifest::fromJson(
   manifest.manifest_path_ = manifest_path;
 
   if (!root.is_object()) {
-    fail(manifest_path, "根节点应为对象");
+    fail(manifest_path, "root node must be an object");
   }
 
   // ---- schema_version ---- (required, must be 1)
   const json::Value & version_value =
     requireMember(root, "schema_version", "schema_version", manifest_path);
   if (!version_value.is_int()) {
-    fail(manifest_path, "schema_version 应为整数");
+    fail(manifest_path, "schema_version must be an integer");
   }
   const std::int64_t schema_version = version_value.as_int64();
   if (schema_version != kSupportedSchemaVersion) {
     fail(
       manifest_path,
-      "不支持的 schema_version: " + std::to_string(schema_version) +
-      "（当前支持 " + std::to_string(kSupportedSchemaVersion) + "）");
+      "unsupported schema_version: " + std::to_string(schema_version) +
+      " (supported: " + std::to_string(kSupportedSchemaVersion) + ")");
   }
   manifest.schema_version_ = static_cast<int>(schema_version);
 
@@ -148,12 +148,12 @@ PluginManifest PluginManifest::fromJson(
   const json::Value & library_value =
     requireMember(root, "library", "library", manifest_path);
   if (!library_value.is_object()) {
-    fail(manifest_path, "library 应为对象");
+    fail(manifest_path, "library must be an object");
   }
   manifest.library_path_ =
     requireString(library_value, "path", "library.path", manifest_path);
   if (!isValidLibraryPath(manifest.library_path_)) {
-    fail(manifest_path, "library.path 包含非法字符");
+    fail(manifest_path, "library.path contains invalid characters");
   }
   manifest.library_name_ =
     optionalString(library_value, "name", "library.name", manifest_path);
@@ -170,7 +170,7 @@ PluginManifest PluginManifest::fromJson(
   const json::Value & plugins_value =
     requireMember(root, "plugins", "plugins", manifest_path);
   if (!plugins_value.is_array()) {
-    fail(manifest_path, "plugins 应为数组");
+    fail(manifest_path, "plugins must be an array");
   }
   std::vector<std::string> lookup_names;
   lookup_names.reserve(plugins_value.size());
@@ -178,7 +178,7 @@ PluginManifest PluginManifest::fromJson(
     const json::Value & entry = plugins_value[index];
     const std::string prefix = "plugins[" + std::to_string(index) + "]";
     if (!entry.is_object()) {
-      fail(manifest_path, prefix + " 应为对象");
+      fail(manifest_path, prefix + " must be an object");
     }
 
     PluginDesc desc;
@@ -189,19 +189,19 @@ PluginManifest PluginManifest::fromJson(
     desc.description = optionalString(entry, "description", prefix + ".description", manifest_path);
 
     if (!isValidLookupName(desc.lookup_name)) {
-      fail(manifest_path, prefix + ".name 非法查找名: \"" + desc.lookup_name + "\"");
+      fail(manifest_path, prefix + ".name invalid lookup name: \"" + desc.lookup_name + "\"");
     }
     if (!isValidTypeName(desc.derived_class)) {
-      fail(manifest_path, prefix + ".type 非法类型名: \"" + desc.derived_class + "\"");
+      fail(manifest_path, prefix + ".type invalid type name: \"" + desc.derived_class + "\"");
     }
     if (!isValidTypeName(desc.base_class)) {
       fail(
         manifest_path,
-        prefix + ".base_class_type 非法类型名: \"" + desc.base_class + "\"");
+        prefix + ".base_class_type invalid type name: \"" + desc.base_class + "\"");
     }
     for (const std::string & name : lookup_names) {
       if (name == desc.lookup_name) {
-        fail(manifest_path, "查找名重复: \"" + desc.lookup_name + "\"");
+        fail(manifest_path, "duplicate lookup name: \"" + desc.lookup_name + "\"");
       }
     }
 
@@ -210,7 +210,7 @@ PluginManifest PluginManifest::fromJson(
     if (entry.contains("dependencies")) {
       const json::Value & dependencies_value = entry.at("dependencies");
       if (!dependencies_value.is_array()) {
-        fail(manifest_path, prefix + ".dependencies 应为数组");
+        fail(manifest_path, prefix + ".dependencies must be an array");
       }
       desc.dependencies.reserve(dependencies_value.size());
       for (std::size_t dep_index = 0; dep_index < dependencies_value.size(); ++dep_index) {
@@ -218,13 +218,13 @@ PluginManifest PluginManifest::fromJson(
         if (!dependency.is_string()) {
           fail(
             manifest_path,
-            prefix + ".dependencies[" + std::to_string(dep_index) + "] 应为字符串");
+            prefix + ".dependencies[" + std::to_string(dep_index) + "] must be a string");
         }
         if (!isValidLookupName(dependency.as_string())) {
           fail(
             manifest_path,
             prefix + ".dependencies[" + std::to_string(dep_index) +
-            "] 非法查找名: \"" + dependency.as_string() + "\"");
+            "] invalid lookup name: \"" + dependency.as_string() + "\"");
         }
         desc.dependencies.push_back(dependency.as_string());
       }
@@ -246,7 +246,7 @@ PluginManifest PluginManifest::fromFile(const std::filesystem::path & path)
 {
   std::ifstream stream(path, std::ios::binary);
   if (!stream) {
-    throw ManifestFormatException("无法读取清单文件: " + path.string());
+    throw ManifestFormatException("unable to read manifest file: " + path.string());
   }
   const std::string text(
     (std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
