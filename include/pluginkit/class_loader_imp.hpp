@@ -2,6 +2,8 @@
 #define PLUGINKIT__CLASS_LOADER_IMP_HPP_
 
 #include <exception>
+#include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <tuple>
 #include <type_traits>

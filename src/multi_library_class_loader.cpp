@@ -1,5 +1,6 @@
 #include "pluginkit/multi_library_class_loader.hpp"
 
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>

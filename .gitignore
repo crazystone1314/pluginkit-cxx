@@ -1,39 +1,87 @@
-# 构建目录
+# 构建目录 / Build directories
 build/
 build-*/
 out/
 cmake-build-*/
+_build/
 
-# CMake 树内构建产物
+# CMake 生成文件（树内构建时可能出现在源码树根）/ CMake-generated files
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
 Makefile
 CTestTestfile.cmake
 Testing/
+Testing/Temporary/
 install_manifest.txt
+DartConfiguration.tcl
+/.cmake/
+/pluginkit-config.cmake
+/pluginkit-config-version.cmake
 
-# 编译产物
+# Ninja 构建产物（跨工具链配置残留）/ Ninja build artifacts
+build.ninja
+rules.ninja
+.ninja_deps
+.ninja_log
+
+# 编译产物 / Compiled artifacts
 *.o
 *.obj
 *.a
+*.lib
 *.so
 *.so.*
 *.dylib
 *.dll
-*.lib
 *.exe
 *.pdb
 *.ilk
+*.exp
+*.d
+*.gch
+*.pch
+*.slo
+*.lo
+*.la
+*.dSYM/
 
-# IDE
+# 覆盖率与性能分析产物 / Coverage & profiling artifacts
+*.gcno
+*.gcda
+*.gcov
+*.profraw
+*.profdata
+coverage/
+coverage.info
+lcov.info
+
+# IDE / 编辑器 / IDE & editor
 .vs/
 .vscode/
 .idea/
 *.user
 CMakeUserPresets.json
 compile_commands.json
+*.swp
+*.swo
+*~
+.#*
+\#*#
+*.tmp
+*.bak
+*.orig
+*.rej
 
-# 系统
+# 语言服务与工具缓存（clangd 索引、编辑历史等）/ Tool & language-server caches
+/.cache/
+/.waylog/
+.clangd/
+.history/
+
+# 系统 / OS files
 .DS_Store
 Thumbs.db
+desktop.ini
+._*
+.__*
