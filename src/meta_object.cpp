@@ -69,15 +69,25 @@ std::string extractTypeName(std::string_view pretty_function)
   // GCC / Clang：__PRETTY_FUNCTION__ 形如
   //   "... fullTypeName() [with T = my_ns::Foo]"（GCC）
   //   "... fullTypeName() [T = my_ns::Foo]"（Clang）
+  // GCC 还会在模板参数后追加返回类型等别名展开（以 ';' 分隔），
+  // 例如 "[with T = my_ns::Foo; std::string = std::__cxx11::basic_string<char>]"。
   // GCC / Clang: __PRETTY_FUNCTION__ looks like
   //   "... fullTypeName() [with T = my_ns::Foo]" (GCC)
   //   "... fullTypeName() [T = my_ns::Foo]" (Clang)
+  // GCC may also append alias expansions after the template argument, separated by ';',
+  // e.g. "[with T = my_ns::Foo; std::string = std::__cxx11::basic_string<char>]".
   auto start = pretty_function.find("T = ");
   if (start != std::string_view::npos) {
     start += 4;
-    const auto end = pretty_function.find(']', start);
+    // 在第一个 ';' 或 ']' 处截断，避免把别名展开混入类型名。
+    // Stop at the first ';' or ']' so alias expansions never leak into the name.
+    const auto end = pretty_function.find_first_of(";]", start);
     if (end != std::string_view::npos) {
-      name = std::string(pretty_function.substr(start, end - start));
+      auto extracted = pretty_function.substr(start, end - start);
+      while (!extracted.empty() && extracted.back() == ' ') {
+        extracted.remove_suffix(1);
+      }
+      name = std::string(extracted);
     }
   }
   // MSVC：__FUNCSIG__ 形如 "... fullTypeName<my_ns::Foo>(void)"
