@@ -17,14 +17,10 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
-      - name: 检出代码
+      - name: 检出代码（含 submodule）
         uses: actions/checkout@v4
-
-      - name: 缓存 GoogleTest 源码（仅测试期依赖）
-        uses: actions/cache@v4
         with:
-          path: build/_deps/googletest-src
-          key: gtest-${{ runner.os }}-v1.14.0
+          submodules: true
 
       - name: 配置（构建库 + 工具 + 测试）
         run: >

@@ -1,18 +1,8 @@
-# 测试构建：GoogleTest 为仅测试期依赖
-# 优先使用系统已安装的 GTest，否则通过 FetchContent 拉取
-# Test build: GoogleTest is a test-time-only dependency.
-# Prefer a system-installed GTest; otherwise fetch it through FetchContent.
+# 测试构建：GoogleTest 为仅测试期依赖，来自 thirdparty submodule
+# Test build: GoogleTest is a test-time-only dependency, provided by the thirdparty submodule.
 
-find_package(GTest QUIET)
-if(NOT GTest_FOUND)
-  include(FetchContent)
-  FetchContent_Declare(googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG v1.14.0
-    GIT_SHALLOW TRUE)
-  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-  FetchContent_MakeAvailable(googletest)
+if(NOT TARGET GTest::gtest)
+  include("${CMAKE_CURRENT_LIST_DIR}/../cmake/pluginkit_gtest.cmake")
 endif()
 
 # ---- 测试用动态库 ----

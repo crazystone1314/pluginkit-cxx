@@ -113,13 +113,13 @@ endif()
 # ---- Tests ----
 if(PLUGINKIT_BUILD_TESTS)
   enable_testing()
-  add_subdirectory(test)
+  add_subdirectory(tests)
 
   # CLI 冒烟：--help 与扫描测试清单（需工具目标存在）
   # CLI smoke tests: --help and scanning the test manifests (requires the tool target to exist)
   if(PLUGINKIT_BUILD_TOOLS)
     add_test(NAME list_plugins_help COMMAND pluginkit_list_plugins --help)
     add_test(NAME list_plugins_scan
-      COMMAND pluginkit_list_plugins ${CMAKE_CURRENT_SOURCE_DIR}/test/manifests)
+      COMMAND pluginkit_list_plugins ${CMAKE_CURRENT_SOURCE_DIR}/tests/manifests)
   endif()
 endif()
